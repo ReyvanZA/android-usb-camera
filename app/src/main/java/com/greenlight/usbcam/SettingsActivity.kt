@@ -10,7 +10,10 @@
 
 package com.greenlight.usbcam
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -58,7 +61,19 @@ class SettingsActivity : AppCompatActivity() {
             val ctx = requireContext()
             val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
             findPreference<Preference>("about")?.summary = "Version ${version ?: "?"}"
+            // Author credit and license notice (required by GPL-3.0 section 7(b), see NOTICE)
+            openLinkOnClick("credits", R.string.credits_url)
+            openLinkOnClick("license", R.string.license_url)
             findPreference<Preference>("camera_report")?.summary = prefs.cameraReport.ifBlank { "No camera connected yet" }
+        }
+
+        private fun openLinkOnClick(key: String, urlRes: Int) {
+            findPreference<Preference>(key)?.setOnPreferenceClickListener {
+                val url = getString(urlRes)
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                    .onFailure { Toast.makeText(requireContext(), url, Toast.LENGTH_LONG).show() }
+                true
+            }
         }
     }
 }

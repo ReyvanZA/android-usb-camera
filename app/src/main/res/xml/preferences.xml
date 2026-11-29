@@ -113,6 +113,16 @@
             app:selectable="false"
             app:iconSpaceReserved="false" />
         <Preference
+            app:key="credits"
+            app:title="@string/credits_title"
+            app:summary="@string/credits_text"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="license"
+            app:title="@string/license_title"
+            app:summary="@string/license_text"
+            app:iconSpaceReserved="false" />
+        <Preference
             app:key="camera_report"
             app:title="Last camera"
             app:selectable="false"
