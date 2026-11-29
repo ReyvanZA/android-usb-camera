@@ -1,0 +1,34 @@
+<resources>
+    <string-array name="fps_entries">
+        <item>Highest available</item><item>60 fps</item><item>30 fps</item><item>25 fps</item><item>20 fps</item><item>15 fps</item><item>10 fps</item><item>5 fps</item>
+    </string-array>
+    <string-array name="fps_values">
+        <item>max</item><item>60</item><item>30</item><item>25</item><item>20</item><item>15</item><item>10</item><item>5</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>Automatic (based on resolution)</item><item>2 Mbps</item><item>4 Mbps</item><item>8 Mbps</item><item>16 Mbps</item><item>24 Mbps</item><item>40 Mbps</item><item>60 Mbps</item>
+    </string-array>
+    <string-array name="bitrate_values">
+        <item>auto</item><item>2</item><item>4</item><item>8</item><item>16</item><item>24</item><item>40</item><item>60</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item><item>44.1 kHz</item><item>16 kHz</item>
+    </string-array>
+    <string-array name="sample_rate_values">
+        <item>48000</item><item>44100</item><item>16000</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>Mono</item><item>Stereo (if the phone mic supports it)</item>
+    </string-array>
+    <string-array name="channel_values">
+        <item>1</item><item>2</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>Off (single shot, fastest)</item><item>Best of 3 shots</item><item>Best of 5 shots</item>
+    </string-array>
+    <string-array name="burst_values"><item>1</item><item>3</item><item>5</item></string-array>
+    <string-array name="sharpen_entries">
+        <item>Off</item><item>Low</item><item>Medium</item><item>High</item>
+    </string-array>
+    <string-array name="sharpen_values"><item>0</item><item>0.4</item><item>0.8</item><item>1.3</item></string-array>
+</resources>

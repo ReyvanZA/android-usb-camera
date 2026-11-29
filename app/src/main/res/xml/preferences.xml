@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:key="camera_cat" app:title="Camera" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="resolution"
+            app:title="Resolution"
+            app:defaultValue="auto"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="fps"
+            app:title="Frame rate"
+            app:defaultValue="max"
+            app:entries="@array/fps_entries"
+            app:entryValues="@array/fps_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Picture" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="mirror"
+            app:title="Mirror image"
+            app:summary="Flip left and right (applies to photos and video)"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Photos" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="burst"
+            app:title="Anti-blur"
+            app:defaultValue="3"
+            app:entries="@array/burst_entries"
+            app:entryValues="@array/burst_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="sharpen"
+            app:title="Extra sharpening"
+            app:defaultValue="0"
+            app:entries="@array/sharpen_entries"
+            app:entryValues="@array/sharpen_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="jpeg_quality"
+            app:title="JPEG quality"
+            app:summary="Higher is sharper but makes bigger files"
+            app:defaultValue="95"
+            app:min="50"
+            android:max="100"
+            app:showSeekBarValue="true"
+            app:iconSpaceReserved="false"
+            xmlns:android="http://schemas.android.com/apk/res/android" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Video" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="video_bitrate"
+            app:title="Video quality (bitrate)"
+            app:defaultValue="auto"
+            app:entries="@array/bitrate_entries"
+            app:entryValues="@array/bitrate_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:key="record_audio"
+            app:title="Record audio"
+            app:summary="Uses the phone's microphone"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="audio_sample_rate"
+            app:title="Audio sample rate"
+            app:defaultValue="48000"
+            app:dependency="record_audio"
+            app:entries="@array/sample_rate_entries"
+            app:entryValues="@array/sample_rate_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="audio_channels"
+            app:title="Audio channels"
+            app:defaultValue="1"
+            app:dependency="record_audio"
+            app:entries="@array/channel_entries"
+            app:entryValues="@array/channel_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Screen" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="keep_screen_on"
+            app:title="Keep screen awake"
+            app:summary="Stops the phone sleeping while the app is open"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="show_info"
+            app:title="Show camera info"
+            app:summary="Camera name and resolution on the preview"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="About" app:iconSpaceReserved="false">
+        <Preference
+            app:key="about"
+            app:title="USB Cam"
+            app:selectable="false"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="camera_report"
+            app:title="Last camera"
+            app:selectable="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
