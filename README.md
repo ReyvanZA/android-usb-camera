@@ -19,3 +19,14 @@ Open the project in Android Studio (AGP 8.7.3, Kotlin 2.0.21, JDK 17) and run th
 
 - `minSdk` 26, `targetSdk` / `compileSdk` 35
 - Package: `com.greenlight.usbcam`
+
+## License
+Copyright © 2026 ReyvanZA.
+
+USB Cam is free software licensed under the **[GNU GPL v3.0 or later](LICENSE)**. Anyone who distributes a modified version must publish its full source code under the same license.
+
+There is one **additional term (GPL section 7(b))**. Every fork or redistribution must keep this credit in its README, its source file headers and the app's About/legal notices:
+
+> Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
+
+See [NOTICE](NOTICE) for the full terms and third-party licenses.

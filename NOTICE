@@ -1,0 +1,42 @@
+USB Cam
+Copyright (C) 2026 ReyvanZA (https://github.com/ReyvanZA)
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+-------------------------------------------------------------------------------
+ADDITIONAL TERMS (GNU GPL version 3, section 7(b))
+-------------------------------------------------------------------------------
+
+The following additional term applies to this program and to every work based
+on it, in source or binary form:
+
+  Attribution. Anyone who conveys this program or a modified version of it must
+  preserve the following author attribution, unaltered and clearly visible:
+
+      "Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera"
+
+  This attribution must be kept:
+    (a) in this NOTICE file, and in the README (or equivalent main
+        documentation) of any distributed source code;
+    (b) in the copyright and license header of each source file that carries
+        one; and
+    (c) in the Appropriate Legal Notices (for example an "About", "Licenses"
+        or similar screen) displayed by the app, where such notices are shown.
+
+  A modified version may add its own authors' names alongside this attribution,
+  but must not remove it or present the modified version as the original work.
+
+-------------------------------------------------------------------------------
+THIRD-PARTY COMPONENTS
+-------------------------------------------------------------------------------
+
+This app uses UVCAndroid (https://github.com/shiyinghan/UVCAndroid), licensed
+under the Apache License 2.0, together with the native libraries it bundles,
+which carry their own licenses.
