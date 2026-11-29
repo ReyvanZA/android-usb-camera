@@ -2,7 +2,7 @@
 
 An Android app (Android 8+) for UVC USB cameras. It uses [UVCAndroid](https://github.com/shiyinghan/UVCAndroid) over the USB host API, so it works even when the phone maker doesn't support external cameras.
 
-**Current version: 0.7.0.** Download the APK from [Releases](../../releases).
+**Current version: 0.7.1.** [Download the latest APK](../../releases/latest). Older versions are on the [Releases](../../releases) page.
 
 ## Highlights
 - Detects the camera on plug-in and opens it at its native resolution and highest frame rate

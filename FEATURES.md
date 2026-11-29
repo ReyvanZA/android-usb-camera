@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.7.0)
+# USB Cam: feature summary (v0.7.1)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -36,6 +36,9 @@ USB host API (works without the phone maker's external-camera support).
 ## Gallery
 - Bottom-left thumbnail of the latest capture opens an in-app grid of all photos and videos
   (tap to open, long-press to share or delete).
+
+## About
+- Settings → About shows the version, the author credit and the license (tap to open the repository or the license text).
 
 ## Code map
 - MainActivity: camera life cycle, capture, recording, adjust mode, gestures.
