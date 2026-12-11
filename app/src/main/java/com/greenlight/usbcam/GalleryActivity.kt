@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.app.RecoverableSecurityException
@@ -29,9 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** Grid of everything the app has saved. Tap to open, long-press to share or delete. */
 class GalleryActivity : AppCompatActivity() {
-
     private val io = Executors.newFixedThreadPool(3)
     private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -97,7 +85,6 @@ class GalleryActivity : AppCompatActivity() {
                 try {
                     contentResolver.delete(item.uri, null, null)
                 } catch (e: SecurityException) {
-                    // Files from an earlier install can need the user's OK on Android 10+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
                         startIntentSenderForResult(e.userAction.actionIntent.intentSender, 1, null, 0, 0, 0)
                     } else Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()

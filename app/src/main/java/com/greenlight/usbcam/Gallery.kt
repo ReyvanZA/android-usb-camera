@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.content.ContentUris
@@ -19,21 +9,19 @@ import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
 
-/** Finds the app's newest photo or video and makes a thumbnail for the gallery button. */
 object Gallery {
     data class Item(val uri: Uri, val mime: String, val dateAdded: Long, val durationMs: Long = 0) {
         val isVideo get() = mime.startsWith("video")
     }
 
-    /** Every photo and video the app has saved, newest first. */
     fun all(context: Context): List<Item> =
-        (query(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg", "Pictures/USB Cam/", Int.MAX_VALUE) +
-         query(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4", "Movies/USB Cam/", Int.MAX_VALUE))
+        (query(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg", "${MediaFiles.PHOTO_DIR}/", Int.MAX_VALUE) +
+         query(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4", "${MediaFiles.VIDEO_DIR}/", Int.MAX_VALUE))
             .sortedByDescending { it.dateAdded }
 
     fun latest(context: Context): Item? {
-        val img = newest(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg", "Pictures/USB Cam/")
-        val vid = newest(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4", "Movies/USB Cam/")
+        val img = newest(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg", "${MediaFiles.PHOTO_DIR}/")
+        val vid = newest(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video/mp4", "${MediaFiles.VIDEO_DIR}/")
         return listOfNotNull(img, vid).maxByOrNull { it.dateAdded }
     }
 

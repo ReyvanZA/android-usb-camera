@@ -1,19 +1,8 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.content.SharedPreferences
 import com.serenegiant.usb.UVCControl
 
-/** One adjustable camera value. */
 class SliderControl(
     val key: String, val label: String, val min: Int, val max: Int,
     val get: () -> Int, val set: (Int) -> Unit, val reset: () -> Unit,
@@ -26,12 +15,7 @@ class ToggleControl(
     val get: () -> Boolean, val set: (Boolean) -> Unit, val reset: () -> Unit,
 )
 
-/**
- * The image controls the connected camera supports, plus saving them per camera so they come back
- * after the app or camera restarts (cameras forget them when unplugged).
- */
 class CameraControls(private val ctrl: UVCControl, private val sp: SharedPreferences, deviceId: String) {
-
     private val prefix = "uvc_${deviceId}_"
     val toggles = mutableListOf<ToggleControl>()
     val sliders = mutableListOf<SliderControl>()
@@ -80,7 +64,6 @@ class CameraControls(private val ctrl: UVCControl, private val sp: SharedPrefere
 
     val isEmpty get() = toggles.isEmpty() && sliders.isEmpty() && powerline == null
 
-    /** Put back everything the user changed on this camera. Auto switches first, then manual values. */
     fun restoreSaved() {
         toggles.forEach { t -> if (sp.contains(prefix + t.key)) safe("restore ${t.key}") { t.set(sp.getBoolean(prefix + t.key, true)) } }
         (sliders + listOfNotNull(powerline)).forEach { s ->
@@ -108,9 +91,7 @@ class CameraControls(private val ctrl: UVCControl, private val sp: SharedPrefere
         sliders += saved(SliderControl(key, label, l[0], l[1], get, set, reset))
     }
 
-    /** Wraps a control so changes are saved and resets forget the saved value. */
     private fun saved(c: SliderControl) = SliderControl(c.key, c.label, c.min, c.max, c.get,
         set = { v -> c.set(v); sp.edit().putInt(prefix + c.key, v).apply() },
         reset = { c.reset(); sp.edit().remove(prefix + c.key).apply() })
-
 }

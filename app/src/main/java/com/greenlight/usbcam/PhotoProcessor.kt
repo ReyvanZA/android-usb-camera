@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.graphics.Bitmap
@@ -16,10 +6,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
 
-/** Picks the sharpest frame of a burst and optionally sharpens it. */
 object PhotoProcessor {
-
-    /** Variance of the Laplacian on a small greyscale copy: higher = sharper. */
     fun sharpnessScore(jpeg: ByteArray): Double {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, bounds)
@@ -29,7 +16,12 @@ object PhotoProcessor {
             BitmapFactory.Options().apply { inSampleSize = sample }) ?: return 0.0
         val w = bmp.width; val h = bmp.height
         val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h); bmp.recycle()
-        val g = IntArray(w * h) { val c = px[it]; ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8 }
+        return laplacianVariance(grey(px), w, h)
+    }
+
+    fun grey(px: IntArray) = IntArray(px.size) { val c = px[it]; ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8 }
+
+    fun laplacianVariance(g: IntArray, w: Int, h: Int): Double {
         var sum = 0.0; var sumSq = 0.0; var n = 0
         for (y in 1 until h - 1) for (x in 1 until w - 1) {
             val i = y * w + x
@@ -41,12 +33,23 @@ object PhotoProcessor {
         return sumSq / n - mean * mean
     }
 
-    /** Unsharp mask. amount 0..1.5, radius in pixels. Returns new JPEG bytes. */
     fun sharpen(jpeg: ByteArray, amount: Float, quality: Int): ByteArray {
-        val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
-        val w = bmp.width; val h = bmp.height
-        val src = IntArray(w * h); bmp.getPixels(src, 0, w, 0, 0, w, h)
-        val radius = max(1, min(w, h) / 900) // ~1px at 1080p, 2px at 4K
+        val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inMutable = true }) ?: return jpeg
+        try {
+            val w = bmp.width; val h = bmp.height
+            val src = IntArray(w * h); bmp.getPixels(src, 0, w, 0, 0, w, h)
+            bmp.setPixels(unsharp(src, w, h, amount), 0, w, 0, 0, w, h)
+            val out = ByteArrayOutputStream(jpeg.size)
+            bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            return out.toByteArray()
+        } finally {
+            bmp.recycle()
+        }
+    }
+
+    fun unsharp(input: IntArray, w: Int, h: Int, amount: Float): IntArray {
+        val src = input.copyOf()
+        val radius = max(1, min(w, h) / 900)
         val blur = boxBlur(boxBlur(src, w, h, radius), w, h, radius)
         val a = (amount * 256).toInt()
         for (i in src.indices) {
@@ -56,17 +59,12 @@ object PhotoProcessor {
             val bb = clamp((s and 255) + (((s and 255) - (b and 255)) * a shr 8))
             src[i] = (0xFF shl 24) or (r shl 16) or (gg shl 8) or bb
         }
-        bmp.setPixels(src, 0, w, 0, 0, w, h)
-        val out = ByteArrayOutputStream(jpeg.size)
-        bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
-        bmp.recycle()
-        return out.toByteArray()
+        return src
     }
 
     private fun clamp(v: Int) = if (v < 0) 0 else if (v > 255) 255 else v
 
-    /** Separable box blur (horizontal then vertical). */
-    private fun boxBlur(src: IntArray, w: Int, h: Int, r: Int): IntArray {
+    internal fun boxBlur(src: IntArray, w: Int, h: Int, r: Int): IntArray {
         val tmp = IntArray(src.size); val out = IntArray(src.size)
         val div = 2 * r + 1
         for (y in 0 until h) {

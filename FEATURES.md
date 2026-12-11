@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.7.1)
+# USB Cam: feature summary (v0.8.17)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -40,6 +40,30 @@ USB host API (works without the phone maker's external-camera support).
 ## About
 - Settings → About shows the version, the author credit and the license (tap to open the repository or the license text).
 
+## Camera remote (PTP stills cameras), new in 0.8.0
+- The app always starts on the main screen. When a stills camera is plugged in (USB mode PTP / PC Remote) the main screen opens the remote; it can also be opened from the camera icon on the main screen. Back (top left) returns to the main screen.
+- Log screen (document icon next to the settings icon on both screens): app log with USB device and endpoint details and every PTP command, with Refresh / Copy / Share / Clear.
+- Canon EOS, Nikon and Sony Alpha get their own protocols; any other PTP camera (Fujifilm, Panasonic,
+  Olympus, Pentax…) gets standard PTP (settings + shutter, live view only where the maker provides it).
+- Live view on the phone (Canon, Nikon, Sony), with fps shown.
+- Older stills-only cameras (e.g. Nikon D70s) work without live view: settings and shutter as normal, and each new shot is fetched and shown full screen as a review. Bulb and focus options are hidden when the camera can't do them.
+- Settings row: mode, shutter, aperture, ISO, exposure compensation, white balance, focus mode
+  (tap to pick; greyed out when the camera's dial or mode controls it).
+- Histogram (top right): brightness or red/green/blue, from live view or from the last shot; red/blue bar at the bottom edge warns of clipped highlights/shadows. Tap it to cycle brightness, RGB, hidden.
+- Flash button (lightning icon between log and settings, top right): shows only if the camera reports a flash mode; tap to pick Auto / Off / Fill / Red-eye / slow or rear sync as the camera offers them.
+- Focus: AF button, near/far lens steps (fine; long-press = medium; double arrow = coarse).
+- Movie record start/stop.
+- Shooting program (button right of the shutter), like a timer remote:
+  delay, number of frames (0 = until stopped), interval, timed bulb exposure, exposure bracketing
+  (3–9 shots, ⅓–3 EV, by shutter speed or else exposure compensation), focus stacking (lens steps
+  between frames). Presets: Single, Self-timer, Time-lapse, HDR 5, Star trails, Focus stack.
+- With the camera on Bulb and a single-shot program, the shutter button opens and closes the shutter (lock).
+- Programs keep running with the screen off (foreground service + wake lock, notification with Stop). The wake lock is held for 2 h and renewed every hour while a program runs, so time-lapses longer than a day keep going.
+- Focus failures (Nikon "out of focus"): retried once, then by choice in the menu: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.
+- Last shot thumbnail; "Transfer photos to phone" setting (menu on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam). Sony PC Remote files are
+  always downloaded (JPEG to Pictures/USB Cam, RAW to Download/USB Cam).
+- "About this camera" in the menu lists model, protocol and what it supports.
+
 ## Code map
 - MainActivity: camera life cycle, capture, recording, adjust mode, gestures.
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
@@ -47,3 +71,22 @@ USB host API (works without the phone maker's external-camera support).
 - PhotoProcessor: sharpness score and sharpening.  Rotation: EXIF / MP4 rotation tags.
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
 - Util: shared helpers (error messages, insets, file naming).
+- ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),
+  CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver.
+- remote/: Remote (session, camera thread, live view, programs), Program, Bracket, RemoteActivity, RemoteService.
+
+## Build and tests
+- `./build.sh` is the release pipeline: JVM unit tests, Android lint (errors fail the build),
+  debug build signed with signing/debug.keystore, then checks the APK signature matches that key,
+  the version name and minSdk 26, and copies usbcam-<version>.apk and the source tarball to the
+  output folder (dist/ or $OUT). It refuses to overwrite an existing version (bump versionName/versionCode first).
+- Unit tests (app/src/test, plain JUnit, no device): PTP data parsing, Canon/Sony value decoding and
+  Canon event parsing, exposure labels, timer programs and bracketing, preview pan maths, saved
+  camera modes and mode picking, sharpening/sharpness maths, error messages.
+- Leak checks: `leakcheck.sh` (run first by build.sh) fails if a key, keystore, signing file, local.properties, APK,
+  password, token, email address, machine path or code comment is in the repository. LeakGuardTest scans the
+  sources so every receiver, executor, wake lock, logcat process, Remote listener, USB connection, media object
+  and cursor has a matching release.
+- Not covered automatically: anything that needs USB hardware or the UI (no emulator or Robolectric
+  in the build environment). Those are checked on the phone.
+- Code style: no comments in the source.

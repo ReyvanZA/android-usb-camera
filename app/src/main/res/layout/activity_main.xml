@@ -5,13 +5,11 @@
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <!-- Full screen, drawn behind the system bars -->
     <TextureView
         android:id="@+id/preview"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Controls stay clear of notches and system bars -->
     <FrameLayout
         android:id="@+id/overlay"
         android:layout_width="match_parent"
@@ -29,7 +27,6 @@
             android:textColor="#FFFFFF"
             android:textSize="18sp" />
 
-        <!-- Camera info, then the recording timer, then the zoom position square -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -73,6 +70,13 @@
             android:layout_margin="4dp"
             android:orientation="horizontal">
             <ImageButton
+                android:id="@+id/remote"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/remote_title"
+                android:src="@drawable/ic_remote" />
+            <ImageButton
                 android:id="@+id/adjust"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -82,6 +86,13 @@
                 android:enabled="false"
                 android:src="@drawable/ic_tune" />
             <ImageButton
+                android:id="@+id/logBtn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/log"
+                android:src="@drawable/ic_log" />
+            <ImageButton
                 android:id="@+id/settings"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -90,7 +101,6 @@
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
-        <!-- Right-hand column: zoom, rotate, fit/fill -->
         <LinearLayout
             android:id="@+id/sideBar"
             android:layout_width="wrap_content"
@@ -206,7 +216,6 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Live adjustment mode: only this is shown, so the effect on the picture is visible -->
     <FrameLayout
         android:id="@+id/adjustMode"
         android:layout_width="match_parent"

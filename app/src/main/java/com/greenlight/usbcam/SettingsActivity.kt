@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.content.Intent
@@ -36,7 +26,6 @@ class SettingsActivity : AppCompatActivity() {
             val prefs = Prefs(requireContext())
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
-            // Resolution and frame rate belong to the camera in use, not the whole app
             listOf("resolution", "fps").forEach { key ->
                 findPreference<ListPreference>(key)?.let { p ->
                     p.preferenceDataStore = prefs.cameraModeStore
@@ -50,7 +39,7 @@ class SettingsActivity : AppCompatActivity() {
                 entryValues = (listOf("auto") + sizes.map(Prefs::sizeKey)).toTypedArray()
                 if (value !in entryValues) value = "auto"
                 if (sizes.isEmpty()) {
-                    summaryProvider = null // can't combine the automatic summary with a custom one
+                    summaryProvider = null
                     summary = "Plug in a camera first to see its resolutions"
                 }
             }
@@ -61,7 +50,6 @@ class SettingsActivity : AppCompatActivity() {
             val ctx = requireContext()
             val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
             findPreference<Preference>("about")?.summary = "Version ${version ?: "?"}"
-            // Author credit and license notice (required by GPL-3.0 section 7(b), see NOTICE)
             openLinkOnClick("credits", R.string.credits_url)
             openLinkOnClick("license", R.string.license_url)
             findPreference<Preference>("camera_report")?.summary = prefs.cameraReport.ifBlank { "No camera connected yet" }

@@ -91,6 +91,17 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Camera remote (stills cameras)" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="remote_transfer"
+            app:title="Transfer photos to phone"
+            app:defaultValue="off"
+            app:entries="@array/transfer_entries"
+            app:entryValues="@array/transfer_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Screen" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             app:key="keep_screen_on"

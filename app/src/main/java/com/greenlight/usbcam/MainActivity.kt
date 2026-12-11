@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.Manifest
@@ -49,40 +39,33 @@ import com.serenegiant.usb.Size
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
-/**
- * The camera screen: live preview, photos, video, zoom/pan, rotation, fit/fill and live adjustments.
- *
- * Camera life cycle (UVCAndroid): attach → (USB permission) → device open → camera open → preview.
- * The camera is released whenever the screen is not visible and reopened when it returns, which is
- * also how changed settings are applied.
- */
 class MainActivity : AppCompatActivity() {
-
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: Prefs
-    /** Saving, image processing and gallery queries run here, off the UI thread, in order. */
+
     private val worker = Executors.newSingleThreadExecutor()
 
-    // Camera state
+    private fun background(task: () -> Unit) {
+        try { worker.execute(task) } catch (e: RejectedExecutionException) { Log.w(TAG, "screen closed, skipped background task", e) }
+    }
+
     private var cameraHelper: ICameraHelper? = null
     private var currentDevice: UsbDevice? = null
     private var currentSize: Size? = null
     private var controls: CameraControls? = null
-    /** Set after the chosen mode failed once, so the next open uses the camera's default. */
+
     private var triedFallback = false
     private var recordAfterOpen = false
-    /** The screen was left mid-recording: release the camera once the video has been saved. */
+
     private var releaseAfterRecording = false
 
-    // View state
     private var zoom = 1f
     private var panX = 0f
     private var panY = 0f
     private var transformWarned = false
     private var recordingStartedAt = 0L
-
-    // ================================================================ lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,7 +73,6 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Full screen: draw behind the system bars and the notch; controls stay clear of them
         WindowCompat.setDecorFitsSystemWindows(window, false)
         padForSystemBars(binding.overlay)
         padForSystemBars(binding.adjustPanel, extra = dp(12))
@@ -106,11 +88,26 @@ class MainActivity : AppCompatActivity() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
             showStatus("This phone doesn't support USB devices (USB host / OTG), so it can't use a USB camera.")
         }
+        if (savedInstanceState == null) openRemoteIfStillsCameraAttached(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRemoteIfStillsCameraAttached(intent)
+    }
+
+    private fun openRemoteIfStillsCameraAttached(intent: Intent?) {
+        if (intent?.action != android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) return
+        val device = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.hardware.usb.UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        if (device != null && com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(device)) openRemote()
     }
 
     override fun onStart() {
         super.onStart()
         hideSystemBars()
+        ContextCompat.registerReceiver(this, usbChangeReceiver,
+            android.content.IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED), ContextCompat.RECEIVER_EXPORTED)
         if (prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         refreshGalleryThumb()
@@ -118,15 +115,33 @@ class MainActivity : AppCompatActivity() {
         releaseAfterRecording = false
         val missing = requiredPermissions().filterNot(::hasPermission)
         if (missing.isEmpty()) startCamera() else permissionLauncher.launch(missing.toTypedArray())
+        binding.root.postDelayed({
+            if (currentDevice == null) ptpCameraAttached()?.let { ptp ->
+                showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+            }
+        }, 1000)
+    }
+
+    private val usbChangeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            binding.root.postDelayed({ refreshIdleStatus() }, 400)
+        }
+    }
+
+    private fun refreshIdleStatus() {
+        if (currentDevice != null || isFinishing || isDestroyed) return
+        val ptp = ptpCameraAttached()
+        if (ptp != null) showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+        else showStatus(getString(R.string.no_camera))
     }
 
     override fun onStop() {
         super.onStop()
+        try { unregisterReceiver(usbChangeReceiver) } catch (_: Throwable) {}
         if (cameraHelper?.isRecording == true) {
-            // Let the recorder finish writing the file before the camera is released
             releaseAfterRecording = true
             cameraHelper?.stopRecording()
-            // Don't keep the camera open in the background if the recorder never reports back
+
             binding.root.postDelayed({ if (releaseAfterRecording) releaseCamera() }, 8000)
         } else {
             releaseCamera()
@@ -149,10 +164,8 @@ class MainActivity : AppCompatActivity() {
         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
-    // ================================================================ permissions
-
     private fun requiredPermissions() = buildList {
-        add(Manifest.permission.CAMERA) // Android 9+ needs it to open USB video devices
+        add(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
@@ -180,8 +193,6 @@ class MainActivity : AppCompatActivity() {
             startRecording()
         }
 
-    // ================================================================ camera life cycle
-
     private fun startCamera() {
         if (cameraHelper != null) return
         triedFallback = false
@@ -190,10 +201,10 @@ class MainActivity : AppCompatActivity() {
             imageCaptureConfig = imageCaptureConfig
                 .setCaptureMode(IImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                 .setJpegCompressionQuality(prefs.jpegQuality)
-            // Don't touch the microphone until a recording asks for it
+
             videoCaptureConfig = videoCaptureConfig.setAudioCaptureEnable(false)
-            // A camera that was plugged in before the app started
-            deviceList?.firstOrNull()?.let { selectDevice(it) }
+
+            deviceList?.firstOrNull { !com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }?.let { selectDevice(it) }
         }
     }
 
@@ -204,7 +215,6 @@ class MainActivity : AppCompatActivity() {
         onCameraGone()
     }
 
-    /** Close and reopen the camera so changed settings take effect. */
     private fun restartCamera() {
         releaseCamera()
         startCamera()
@@ -212,16 +222,19 @@ class MainActivity : AppCompatActivity() {
 
     private val stateCallback = object : ICameraHelper.StateCallback {
         override fun onAttach(device: UsbDevice) {
+            if (com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(device)) {
+                Log.i(TAG, "ignoring stills camera ${device.productName} on the video camera screen")
+                return
+            }
             Log.i(TAG, "attach ${device.productName} ${Prefs.deviceId(device)}")
             showStatus("Camera found. Waiting for USB permission…")
-            cameraHelper?.selectDevice(device) // asks for USB permission if needed
+            cameraHelper?.selectDevice(device)
         }
 
         override fun onDeviceOpen(device: UsbDevice, isFirstOpen: Boolean) {
             currentDevice = device
             prefs.activeCamera = Prefs.deviceId(device)
-            // A camera's modes can only be read once it's open. If this camera has been seen before we
-            // use the saved list; otherwise we open at its default and switch once we know (onCameraOpen).
+
             val chosen = if (triedFallback) null else chooseSize(prefs.cameraSizes())
             Log.i(TAG, "opening ${chosen?.let { "${it.width}x${it.height}@${it.fps}" } ?: "at camera default"}")
             if (chosen != null) cameraHelper?.openCamera(chosen) else cameraHelper?.openCamera()
@@ -251,14 +264,13 @@ class MainActivity : AppCompatActivity() {
             binding.status.visibility = View.GONE
             setControlsEnabled(true)
 
-            // Bring back this camera's adjustments and the last zoom/pan
             controls = CameraControls(helper.uvcControl, prefs.sp, Prefs.deviceId(device)).also { c ->
-                worker.execute { c.restoreSaved() }
+                background { c.restoreSaved() }
             }
             zoom = prefs.zoom; panX = prefs.panX; panY = prefs.panY
             setZoom(zoom)
             updatePreviewTransform()
-            // The renderer resets its matrix as it finishes starting, so apply ours again shortly after
+
             binding.preview.postDelayed({ applyRendererTransform() }, 400)
             binding.preview.postDelayed({ applyRendererTransform() }, 1200)
 
@@ -287,7 +299,6 @@ class MainActivity : AppCompatActivity() {
         override fun onError(device: UsbDevice, e: CameraException) {
             Log.e(TAG, "camera error ${e.code}", e)
             if (!triedFallback) {
-                // The chosen mode didn't work with this phone and camera: try the camera's default
                 triedFallback = true
                 toast("That resolution didn't work with this phone, so the camera's default is being used.", long = true)
                 cameraHelper?.openCamera()
@@ -298,20 +309,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The saved resolution for this camera, or its largest; then the saved frame rate, or its highest. */
-    private fun chooseSize(sizes: List<Size>): Size? {
-        val base = sizes.firstOrNull { Prefs.sizeKey(it) == prefs.resolution }
-            ?: sizes.minWithOrNull(Prefs.LARGEST_FIRST) ?: return null
-        return base.clone().apply {
-            val rates = Prefs.fpsOf(this)
-            val want = prefs.fps
-            fps = if (want == null) rates.max() else rates.filter { it <= want }.maxOrNull() ?: rates.min()
-        }
-    }
+    private fun chooseSize(sizes: List<Size>): Size? = Prefs.pickMode(sizes, prefs.resolution, prefs.fps)
 
-    // ================================================================ photos
-
-    /** Takes a burst (if anti-blur is on), keeps the sharpest frame, optionally sharpens it, then saves it. */
     private fun takePhoto() {
         val helper = cameraHelper ?: return
         val shots = prefs.burstShots
@@ -326,7 +325,7 @@ class MainActivity : AppCompatActivity() {
             if (error != null) toast("Photo not saved: $error", long = true)
         }
 
-        fun save() = worker.execute {
+        fun save() = background {
             try {
                 val best = if (frames.size == 1) frames[0] else frames.maxBy(PhotoProcessor::sharpnessScore)
                 val jpeg = if (sharpen > 0f) PhotoProcessor.sharpen(best, sharpen, quality) else best
@@ -335,7 +334,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     contentResolver.openOutputStream(uri)!!.use { it.write(jpeg) }
                 } catch (t: Throwable) {
-                    contentResolver.delete(uri, null, null) // don't leave an empty file behind
+                    contentResolver.delete(uri, null, null)
                     throw t
                 }
                 safe("tag photo rotation") { Rotation.tagPhoto(contentResolver, uri, rotation) }
@@ -373,8 +372,6 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    // ================================================================ video
-
     private fun toggleRecording() {
         val helper = cameraHelper ?: return
         if (helper.isRecording) { stopRecording(); return }
@@ -392,7 +389,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The camera's current mode is too big for the phone's encoder: offer the largest one that works. */
     private fun offerRecordableSize(size: Size) {
         val fit = prefs.cameraSizes().firstOrNull { VideoEncoder.supports(it.width, it.height) }
         if (fit == null) {
@@ -412,7 +408,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    @SuppressLint("MissingPermission") // audio is only enabled when the permission is held
+    @SuppressLint("MissingPermission")
     private fun startRecording() {
         val helper = cameraHelper ?: return
         val size = currentSize ?: return
@@ -427,7 +423,6 @@ class MainActivity : AppCompatActivity() {
             .setAudioChannelCount(prefs.audioChannels)
             .setAudioBitRate(if (prefs.audioChannels == 2) 192_000 else 128_000)
 
-        // A rotated video is recorded under a temporary name, then copied with a rotation flag
         val rotation = prefs.rotation
         val finalValues = MediaFiles.videoValues()
         val recordValues = if (rotation == 0) finalValues else ContentValues(finalValues).apply {
@@ -449,7 +444,7 @@ class MainActivity : AppCompatActivity() {
                 val saved = results.savedUri
                 if (rotation == 0 || saved == null) { runOnUiThread { onVideoFinished(null) }; return }
                 runOnUiThread { setBusy(true) }
-                worker.execute {
+                background {
                     val ok = Rotation.tagVideo(contentResolver, saved, rotation, finalValues)
                     runOnUiThread {
                         setBusy(false)
@@ -477,7 +472,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun stopRecording() {
         cameraHelper?.stopRecording()
-        binding.record.isEnabled = false // re-enabled once the file is saved
+        binding.record.isEnabled = false
     }
 
     private fun onRecordingEnded() {
@@ -493,8 +488,6 @@ class MainActivity : AppCompatActivity() {
         binding.timer.postDelayed({ tickTimer() }, 500)
     }
 
-    // ================================================================ camera adjustments
-
     private var activeControl: SliderControl? = null
 
     private fun openAdjustments() {
@@ -502,7 +495,6 @@ class MainActivity : AppCompatActivity() {
         CameraControlsSheet(this, c, onPickSlider = ::enterAdjustMode, onPickMode = ::pickVideoMode).show()
     }
 
-    /** Hides everything except one slider at the bottom; a left/right drag anywhere changes it. */
     @SuppressLint("ClickableViewAccessibility")
     private fun enterAdjustMode(c: SliderControl) {
         activeControl = c
@@ -522,14 +514,13 @@ class MainActivity : AppCompatActivity() {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { startX = e.x; startValue = slider.value }
                 MotionEvent.ACTION_MOVE -> {
-                    // One full screen-width drag covers the whole range
                     val range = slider.valueTo - slider.valueFrom
                     val v = (startValue + (e.x - startX) / binding.adjustMode.width * range).coerceIn(slider.valueFrom, slider.valueTo)
                     slider.value = Math.round(v).toFloat()
                     setActiveValue(slider.value)
                 }
             }
-            true // lifting the finger leaves the value where it is
+            true
         }
         binding.adjustBack.setOnClickListener { exitAdjustMode(); openAdjustments() }
         binding.adjustDone.setOnClickListener { exitAdjustMode() }
@@ -555,7 +546,6 @@ class MainActivity : AppCompatActivity() {
         binding.overlay.visibility = View.VISIBLE
     }
 
-    /** Resolution then frame rate, saved for this camera. */
     private fun pickVideoMode() {
         if (cameraHelper?.isRecording == true) { toast("Stop recording first"); return }
         val sizes = prefs.cameraSizes()
@@ -587,8 +577,6 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Keep current") { _, _ -> restartCamera() }
             .show()
     }
-
-    // ================================================================ preview: zoom, pan, rotate, fit
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setUpPreview() {
@@ -646,7 +634,6 @@ class MainActivity : AppCompatActivity() {
         panY = panY.coerceIn(-limit, limit)
     }
 
-    /** Zoom or pan changed: update the picture, the position square, and remember it. */
     private fun onViewChanged() {
         if (currentSize == null) return
         prefs.saveView(zoom, panX, panY)
@@ -654,7 +641,6 @@ class MainActivity : AppCompatActivity() {
         updateMiniMap()
     }
 
-    /** Zoom, pan and mirror happen in the renderer, so photos and videos match the preview. */
     private fun applyRendererTransform() {
         if (currentSize == null) return
         val ok = ViewTransform.apply(cameraHelper, zoom, panX, panY, prefs.mirror)
@@ -664,7 +650,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Rotation and fit/fill only change the on-screen preview (files get a rotation tag instead). */
     private fun updatePreviewTransform() {
         binding.fit.setImageResource(if (prefs.fillScreen) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen)
         val g = geometry() ?: return
@@ -679,14 +664,14 @@ class MainActivity : AppCompatActivity() {
         binding.minimap.update(g.shownAspect, g.visibleArea(zoom, panX, panY, prefs.mirror))
     }
 
-    // ================================================================ buttons, gallery, status
-
     private fun setUpButtons() {
         binding.shutter.setOnClickListener { takePhoto() }
         binding.record.setOnClickListener { toggleRecording() }
         binding.gallery.setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java)) }
         binding.adjust.setOnClickListener { openAdjustments() }
         binding.settings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        binding.remote.setOnClickListener { openRemote() }
+        binding.logBtn.setOnClickListener { startActivity(Intent(this, LogActivity::class.java)) }
         binding.rotate.setOnClickListener {
             prefs.rotation = (prefs.rotation + 90) % 360
             updatePreviewTransform()
@@ -700,7 +685,7 @@ class MainActivity : AppCompatActivity() {
         binding.zoom.addOnChangeListener { _, v, fromUser -> if (fromUser) setZoom(v) }
     }
 
-    private fun refreshGalleryThumb() = worker.execute {
+    private fun refreshGalleryThumb() = background {
         val thumb = Gallery.latest(this)?.let { Gallery.thumbnail(this, it) }
         runOnUiThread { binding.gallery.setImageBitmap(thumb) }
     }
@@ -723,7 +708,7 @@ class MainActivity : AppCompatActivity() {
         controls = null
         currentDevice = null
         currentSize = null
-        zoom = 1f; panX = 0f; panY = 0f // the saved values are restored when the camera reopens
+        zoom = 1f; panX = 0f; panY = 0f
         binding.zoom.value = 1f
         binding.zoomLabel.text = "1.0×"
         binding.minimap.visibility = View.GONE
@@ -731,10 +716,17 @@ class MainActivity : AppCompatActivity() {
         setControlsEnabled(false)
         setBusy(false)
         onRecordingEnded()
-        showStatus(getString(R.string.no_camera))
+        val ptp = ptpCameraAttached()
+        if (ptp != null) showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+        else showStatus(getString(R.string.no_camera))
     }
 
-    /** Message in the middle of the screen; [onTap] makes it a button. */
+    private fun openRemote() = startActivity(Intent(this, com.greenlight.usbcam.remote.RemoteActivity::class.java))
+
+    private fun ptpCameraAttached(): UsbDevice? =
+        (getSystemService(USB_SERVICE) as android.hardware.usb.UsbManager).deviceList.values
+            .firstOrNull { com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }
+
     private fun showStatus(text: String, onTap: (() -> Unit)? = null) = runOnUiThread {
         binding.status.text = text
         binding.status.visibility = View.VISIBLE

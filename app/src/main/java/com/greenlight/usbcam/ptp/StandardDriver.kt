@@ -1,0 +1,110 @@
+package com.greenlight.usbcam.ptp
+
+import android.util.Log
+import com.greenlight.usbcam.TAG
+
+open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info) {
+    override val family = "PTP"
+    protected val descs = mutableMapOf<SettingKey, PropDesc>()
+    private val pending = mutableListOf<NewObject>()
+    private var captureDone = false
+    private var lastFullRead = 0L
+    private var dirty = true
+
+    protected open val propCodes = mapOf(
+        SettingKey.MODE to Ptp.DPC_ExposureProgramMode,
+        SettingKey.SHUTTER to Ptp.DPC_ExposureTime,
+        SettingKey.APERTURE to Ptp.DPC_FNumber,
+        SettingKey.ISO to Ptp.DPC_ExposureIndex,
+        SettingKey.EV to Ptp.DPC_ExposureBiasCompensation,
+        SettingKey.WB to Ptp.DPC_WhiteBalance,
+        SettingKey.FOCUS to Ptp.DPC_FocusMode,
+        SettingKey.FLASH to Ptp.DPC_FlashMode,
+    )
+
+    override fun start() { readAll() }
+
+    protected fun readAll() {
+        for ((key, code) in propCodes) {
+            val d = desc(code) ?: continue
+            descs[key] = d
+            settings[key] = toSetting(key, d)
+        }
+        desc(Ptp.DPC_BatteryLevel)?.let { battery = "${it.current}%" }
+        lastFullRead = System.currentTimeMillis()
+        dirty = false
+    }
+
+    protected fun toSetting(key: SettingKey, d: PropDesc): Setting {
+        val choices = d.allowed.map { choice(key, it) }
+        return Setting(key, choice(key, d.current), choices, d.writable && d.enabled)
+    }
+
+    protected open fun choice(key: SettingKey, raw: Long): Choice = when (key) {
+        SettingKey.SHUTTER -> when (raw) {
+            0xFFFFFFFFL, 0x7FFFFFFFL -> Choice(raw, "Bulb")
+            0xFFFFFFFDL, 0x7FFFFFFDL -> Choice(raw, "Time")
+            0xFFFFFFFEL -> Choice(raw, "x 200")
+            else -> (raw / 10000.0).let { Choice(raw, Labels.shutter(it), it) }
+        }
+        SettingKey.APERTURE -> (raw / 100.0).let { Choice(raw, Labels.aperture(it), it) }
+        SettingKey.ISO -> if (raw == 0xFFFFL || raw == 0xFFFFFFL || raw == 0L) Choice(raw, "ISO Auto")
+                          else Choice(raw, "ISO $raw", raw.toDouble())
+        SettingKey.EV -> (raw.toShort() / 1000.0).let { Choice(raw, Labels.ev(it), it) }
+        SettingKey.WB -> Choice(raw, Labels.whiteBalance(raw))
+        SettingKey.MODE -> Choice(raw, Labels.program(raw))
+        SettingKey.FOCUS -> Choice(raw, Labels.focusMode(raw))
+        SettingKey.FLASH -> Choice(raw, Labels.flashMode(raw))
+    }
+
+    override fun poll(): List<NewObject> {
+        readEvents()
+        if (dirty || System.currentTimeMillis() - lastFullRead > 5000) readAll()
+        return takePending()
+    }
+
+    protected fun takePending(): List<NewObject> = pending.toList().also { pending.clear() }
+
+    protected open fun readEvents() {
+        while (true) {
+            val ev = ptp.readEvent(20) ?: break
+            onEvent(ev[0], ev[1])
+        }
+    }
+
+    protected fun onEvent(code: Int, p1: Int) {
+        when (code) {
+            Ptp.EC_ObjectAdded, 0xC101 -> pending += NewObject(p1)
+            Ptp.EC_DevicePropChanged -> dirty = true
+            Ptp.EC_CaptureComplete -> captureDone = true
+        }
+    }
+
+    override fun set(key: SettingKey, choice: Choice) {
+        val code = propCodes[key] ?: return
+        val d = descs[key] ?: desc(code) ?: return
+        putStd(code, d.type, choice.raw)
+        dirty = true
+        readAll()
+    }
+
+    override fun capture() {
+        captureDone = false
+        retryBusy { ptp.transact(Ptp.OC_InitiateCapture, 0, 0) }
+    }
+
+    override fun waitCaptureDone(timeoutMs: Long): List<NewObject> {
+        if (!ptp.hasEvents) { Thread.sleep(1500); return emptyList() }
+        val until = System.currentTimeMillis() + timeoutMs
+        val found = mutableListOf<NewObject>()
+        while (System.currentTimeMillis() < until && !ptp.closed) {
+            readEvents()
+            found += takePending()
+            if (captureDone) break
+            if (found.isNotEmpty() && Ptp.EC_CaptureComplete !in info.events) break
+            Thread.sleep(100)
+        }
+        Log.d(TAG, "capture done=$captureDone files=${found.size}")
+        return found
+    }
+}

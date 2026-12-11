@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.content.ContentValues
@@ -26,14 +16,12 @@ import java.util.Locale
 
 const val TAG = "UsbCam"
 
-/** Runs [block], logging instead of crashing. Camera controls can fail on odd hardware. */
 inline fun safe(what: String, block: () -> Unit) {
     try { block() } catch (t: Throwable) { Log.w(TAG, "$what failed", t) }
 }
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-/** Pads [view] so its content stays clear of the status bar, navigation bar and notch. */
 fun padForSystemBars(view: View, extra: Int = 0, consume: Boolean = false) {
     ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -43,7 +31,6 @@ fun padForSystemBars(view: View, extra: Int = 0, consume: Boolean = false) {
     ViewCompat.requestApplyInsets(view)
 }
 
-/** A short, plain-language reason for a failure, for showing to the user. */
 fun userMessage(t: Throwable): String {
     val text = generateSequence(t) { it.cause }.mapNotNull { it.message }.joinToString(" ")
     return when {
@@ -54,7 +41,6 @@ fun userMessage(t: Throwable): String {
     }
 }
 
-/** Where and how a new photo or video is saved: Pictures/USB Cam or Movies/USB Cam. */
 object MediaFiles {
     const val PHOTO_DIR = "Pictures/USB Cam"
     const val VIDEO_DIR = "Movies/USB Cam"

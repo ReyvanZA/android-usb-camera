@@ -1,13 +1,3 @@
-/*
- * USB Cam - Android app for UVC USB cameras
- * Copyright (C) 2026 ReyvanZA
- * Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Licensed under the GNU GPL v3 or later, with an additional attribution term
- * (GPL section 7(b)). See the LICENSE and NOTICE files.
- */
-
 package com.greenlight.usbcam
 
 import android.content.ContentResolver
@@ -22,10 +12,6 @@ import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import java.nio.ByteBuffer
 
-/**
- * Rotation is stored as metadata, the same way phone cameras do it, so files keep full resolution
- * and open upright (portrait when turned 90/270) in any gallery.
- */
 object Rotation {
     fun tagPhoto(resolver: ContentResolver, uri: Uri, degrees: Int) {
         if (degrees % 360 == 0) return
@@ -41,11 +27,6 @@ object Rotation {
         }
     }
 
-    /**
-     * Copies the video into a new file with a rotation flag (no re-encoding, no quality loss),
-     * then removes the original. Returns false if that failed, in which case the original
-     * (unrotated) video is kept so nothing is lost.
-     */
     fun tagVideo(resolver: ContentResolver, src: Uri, degrees: Int, values: ContentValues): Boolean {
         if (degrees % 360 == 0) return true
         var dst: Uri? = null

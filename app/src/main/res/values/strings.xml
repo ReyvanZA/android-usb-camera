@@ -9,11 +9,21 @@
     <string name="rotate">Rotate picture</string>
     <string name="fit">Fit or fill the screen</string>
     <string name="gallery_title">USB Cam gallery</string>
-    <!-- Author credit required by the license (GPL-3.0 section 7(b), see NOTICE). Do not remove. -->
     <string name="credits_title">Credits</string>
     <string name="credits_text">Based on USB Cam by ReyvanZA - https://github.com/ReyvanZA/android-usb-camera</string>
     <string name="credits_url" translatable="false">https://github.com/ReyvanZA/android-usb-camera</string>
     <string name="license_title">License</string>
     <string name="license_text">Copyright (C) 2026 ReyvanZA. Free software under the GNU GPL v3.0 or later, with an attribution term. No warranty. Tap to read the license.</string>
     <string name="license_url" translatable="false">https://github.com/ReyvanZA/android-usb-camera/blob/main/LICENSE</string>
+    <string name="remote_title">Camera remote</string>
+    <string name="no_ptp_camera">Plug in a camera (Canon, Nikon, Sony, Fujifilm…) with its USB mode set to PTP / PC Remote</string>
+    <string name="live_view">Live view from the camera</string>
+    <string name="live_view_on">Live view</string>
+    <string name="live_view_off">Live view off</string>
+    <string name="last_shot">Last shot</string>
+    <string name="program">Shooting program</string>
+    <string name="back">Back to the video camera screen</string>
+    <string name="log_title">Log</string>
+    <string name="log">Show the log</string>
+    <string name="flash">Flash</string>
 </resources>

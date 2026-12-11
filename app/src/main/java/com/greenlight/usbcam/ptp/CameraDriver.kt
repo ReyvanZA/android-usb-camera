@@ -1,0 +1,135 @@
+package com.greenlight.usbcam.ptp
+
+enum class SettingKey(val title: String) {
+    MODE("Mode"), SHUTTER("Shutter"), APERTURE("Aperture"), ISO("ISO"), EV("Exp. comp."), WB("White balance"), FOCUS("Focus"), FLASH("Flash")
+}
+
+data class Choice(val raw: Long, val label: String, val number: Double? = null) {
+    val isBulb get() = label == "Bulb"
+}
+
+data class Setting(val key: SettingKey, val current: Choice?, val choices: List<Choice>, val writable: Boolean) {
+    val canChange get() = writable && choices.size > 1
+}
+
+data class NewObject(val handle: Int, val name: String? = null, val jpeg: Boolean? = null)
+
+abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
+    abstract val family: String
+    val model get() = info.model.ifBlank { ptp.device.productName ?: "Camera" }
+
+    val settings = linkedMapOf<SettingKey, Setting>()
+    var battery: String? = null; protected set
+    var shotsLeft: Int? = null; protected set
+
+    open val canLiveView = false
+    open val canFocus = false
+    open val canBulb = false
+    open val canMovie = false
+
+    abstract fun start()
+
+    open fun stop() {}
+
+    abstract fun poll(): List<NewObject>
+    abstract fun set(key: SettingKey, choice: Choice)
+
+    abstract fun capture()
+
+    open fun switchToManualFocus(): Choice? {
+        val s = settings[SettingKey.FOCUS] ?: throw UnsupportedOperationException("manual focus")
+        val mf = s.choices.firstOrNull { it.label == "MF" }
+        if (!s.canChange || mf == null) throw UnsupportedOperationException("manual focus")
+        val before = s.current
+        set(SettingKey.FOCUS, mf)
+        return before
+    }
+
+    open fun waitCaptureDone(timeoutMs: Long): List<NewObject> {
+        val until = System.currentTimeMillis() + timeoutMs
+        val found = mutableListOf<NewObject>()
+        while (System.currentTimeMillis() < until) {
+            found += poll()
+            if (found.isNotEmpty()) break
+            Thread.sleep(150)
+        }
+        return found
+    }
+
+    open fun bulbStart() { throw UnsupportedOperationException("bulb") }
+    open fun bulbEnd() {}
+
+    fun bulbChoice() = settings[SettingKey.SHUTTER]?.choices?.firstOrNull { it.isBulb }
+
+    open fun liveViewStart() {}
+    open fun liveViewStop() {}
+
+    open fun liveViewFrame(): ByteArray? = null
+
+    open fun autofocus() {}
+
+    open fun focusDrive(steps: Int) {}
+
+    open fun movieStart() {}
+    open fun movieStop() {}
+
+    open fun objectInfo(handle: Int): ObjectInfo? = try {
+        ObjectInfo(whileStoreBusy { ptp.transact(Ptp.OC_GetObjectInfo, handle).data })
+    } catch (t: Throwable) { null }
+
+    open fun download(handle: Int): ByteArray = whileStoreBusy { ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000).data }
+
+    open fun thumbnail(handle: Int): ByteArray? = try {
+        if (info.supports(Ptp.OC_GetThumb)) whileStoreBusy { ptp.transact(Ptp.OC_GetThumb, handle, timeoutMs = 15_000).data } else null
+    } catch (t: Throwable) { null }
+
+    fun describeStorage(): String = try {
+        val ids = PtpReader(ptp.transact(Ptp.OC_GetStorageIDs).data).let { r -> List(r.u32().toInt().coerceIn(0, 16)) { r.u32() } }
+        val handles = PtpReader(ptp.transact(Ptp.OC_GetObjectHandles, -1, 0, 0).data).let { r -> List(r.u32().toInt().coerceIn(0, 100_000)) { r.u32() } }
+        "storages ${ids.joinToString { "%X".format(it) }}, ${handles.size} objects, last ${handles.takeLast(5).joinToString { "%X".format(it) }}"
+    } catch (t: Throwable) { "couldn't list storage: ${t.message}" }
+
+    protected fun <T> whileStoreBusy(block: () -> T): T {
+        var tries = 0
+        while (true) {
+            try { return block() } catch (e: PtpException) {
+                val busy = e.code == Ptp.RC_StoreNotAvailable || e.code == Ptp.RC_DeviceBusy
+                if (!busy || ++tries >= 40) throw e
+                Thread.sleep(500)
+            }
+        }
+    }
+
+    open val mustDownload = false
+
+    protected fun safe(block: () -> Unit) = com.greenlight.usbcam.safe(family, block)
+
+    protected fun retryBusy(tries: Int = 25, block: () -> Unit) {
+        var n = 0
+        while (true) {
+            try { block(); return } catch (e: PtpException) {
+                if (e.code != Ptp.RC_DeviceBusy || ++n >= tries) throw e
+                Thread.sleep(200)
+            }
+        }
+    }
+
+    protected fun desc(code: Int): PropDesc? = try {
+        if (code in info.properties) PropDesc.parse(PtpReader(ptp.transact(Ptp.OC_GetDevicePropDesc, code).data)) else null
+    } catch (t: Throwable) { null }
+
+    protected fun putStd(code: Int, type: Int, v: Long) =
+        retryBusy { ptp.transact(Ptp.OC_SetDevicePropValue, code, dataOut = PropDesc.encode(type, v)) }
+
+    companion object {
+        fun create(ptp: PtpConnection, info: DeviceInfo): CameraDriver {
+            val vid = ptp.device.vendorId
+            return when {
+                vid == Ptp.VENDOR_CANON && info.supports(CanonDriver.OC_GetEvent) -> CanonDriver(ptp, info)
+                vid == Ptp.VENDOR_NIKON || info.vendorExtensionId == 0x0AL -> NikonDriver(ptp, info)
+                vid == Ptp.VENDOR_SONY && info.supports(SonyDriver.OC_SDIOConnect) -> SonyDriver(ptp, info)
+                else -> StandardDriver(ptp, info)
+            }
+        }
+    }
+}

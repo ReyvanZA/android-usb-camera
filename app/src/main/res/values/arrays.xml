@@ -1,4 +1,10 @@
 <resources>
+    <string-array name="transfer_entries">
+        <item>Off (photos stay on the camera\'s card)</item><item>JPEG only</item><item>JPEG and RAW</item>
+    </string-array>
+    <string-array name="transfer_values">
+        <item>off</item><item>jpeg</item><item>all</item>
+    </string-array>
     <string-array name="fps_entries">
         <item>Highest available</item><item>60 fps</item><item>30 fps</item><item>25 fps</item><item>20 fps</item><item>15 fps</item><item>10 fps</item><item>5 fps</item>
     </string-array>

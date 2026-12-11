@@ -5,3 +5,12 @@ local.properties
 .kotlin/
 .idea/
 *.iml
+signing/
+*.jks
+*.p12
+*.pem
+*.apk
+*.aab
+usbcam-signing.properties
+.DS_Store
+dist/

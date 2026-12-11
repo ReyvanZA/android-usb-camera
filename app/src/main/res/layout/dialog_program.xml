@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+            <LinearLayout android:id="@+id/presets" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <TextView style="@style/ProgramLabel" android:text="Delay before starting (seconds)" />
+        <EditText android:id="@+id/delay" style="@style/ProgramField" android:inputType="number" />
+
+        <TextView style="@style/ProgramLabel" android:text="Number of frames (0 = until stopped)" />
+        <EditText android:id="@+id/frames" style="@style/ProgramField" android:inputType="number" />
+
+        <TextView style="@style/ProgramLabel" android:text="Interval, start to start (seconds)" />
+        <EditText android:id="@+id/interval" style="@style/ProgramField" android:inputType="numberDecimal" />
+
+        <TextView style="@style/ProgramLabel" android:text="Bulb exposure (seconds, 0 = camera's shutter speed)" />
+        <EditText android:id="@+id/bulb" style="@style/ProgramField" android:inputType="numberDecimal" />
+
+        <TextView style="@style/ProgramLabel" android:text="Exposure bracketing (HDR)" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Spinner android:id="@+id/bracket" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/bracketStep" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <TextView style="@style/ProgramLabel" android:text="Focus stacking: move focus after each frame" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Spinner android:id="@+id/focusSteps" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/focusSize" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/focusNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:text="Focus stacking needs live view and an AF lens; start with focus on the nearest point."
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
