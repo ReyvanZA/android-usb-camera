@@ -11,6 +11,12 @@ It talks to the camera over the USB host API (video cameras through [UVCAndroid]
 
 See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 
+| USB video camera | Camera remote |
+|---|---|
+| ![Main screen](docs/screenshots/main-camera.png) | ![Camera remote](docs/screenshots/remote.png) |
+
+*The screenshots are rendered from the app's screen layouts, so the picture area is black where the camera image would be.*
+
 ## Contents
 - [What you need](#what-you-need)
 - [Install](#install)
@@ -63,6 +69,8 @@ If Android says **"App not installed"** or **"package conflicts with an existing
 2. Android asks whether USB Cam may use the device: tap **OK**. USB Cam opens and shows the picture full screen at the camera's highest resolution.
 3. The first time a new camera is used, USB Cam reads the modes it supports and reopens it at the best one. This takes a second or two.
 
+![Main screen with a camera connected](docs/screenshots/main-camera.png)
+
 **Screen layout**
 
 | Where | Control | What it does |
@@ -95,6 +103,8 @@ Tips
 If it says it couldn't talk to the camera: switch the camera **off, wait 5 seconds, switch it on**, check its USB mode is PTP, and plug it in again. Some cameras need this after an interrupted connection.
 
 ### Shooting
+![Camera remote screen, waiting for a camera](docs/screenshots/remote.png)
+
 | Where | Control | What it does |
 |---|---|---|
 | Middle | Live view or last shot | Live view (Canon EOS, Nikon and Sony bodies that have it, with fps). On cameras without live view, each new photo is shown full screen as a review |
