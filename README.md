@@ -7,7 +7,7 @@ An Android app (Android 8 and newer) that does two jobs with a camera plugged in
 
 It talks to the camera over the USB host API (video cameras through [UVCAndroid](https://github.com/shiyinghan/UVCAndroid)), so it works even on phones whose maker doesn't support external cameras.
 
-**Current version: 0.8.20.** Download it from the [Releases](../../releases) page.
+**Current version: 0.9.0.** Download it from the [Releases](../../releases) page.
 
 See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 
@@ -48,7 +48,7 @@ See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 3. Plug the phone into the computer, accept the "Allow USB debugging?" prompt, then run:
 
    ```sh
-   adb install -r usbcam-0.8.20.apk
+   adb install -r usbcam-0.9.0.apk
    ```
 
 ### Updating
@@ -95,7 +95,7 @@ Tips
 ## Using the camera remote (stills cameras)
 
 ### Connect
-1. On the camera, set the USB mode to **PTP** (Nikon, Fujifilm, Olympus, Pentax), **PC Remote** (Sony), or leave the default (Canon EOS). Older cameras such as the Nikon D70s: **Setup menu → USB → PTP**.
+1. On the camera, set the USB mode to **PTP** (Nikon, Pentax), **USB tether shooting** (Fujifilm), **PC (Tether)** (Panasonic), the PC control option offered when you plug in (Olympus / OM System), **PC Remote** (Sony), or leave the default (Canon EOS). Older cameras such as the Nikon D70s: **Setup menu → USB → PTP**.
 2. Switch the camera on and plug it into the phone.
 3. Allow USB access when asked. USB Cam opens on the main screen and switches to the **camera remote** by itself. You can also tap the camera icon on the main screen. The back arrow (top left) returns to the video camera screen.
 4. The status line shows the camera's name and **Ready** when connected.
@@ -107,7 +107,7 @@ If it says it couldn't talk to the camera: switch the camera **off, wait 5 secon
 
 | Where | Control | What it does |
 |---|---|---|
-| Middle | Live view or last shot | Live view (Canon EOS, Nikon and Sony bodies that have it, with fps). On cameras without live view, each new photo is shown full screen as a review |
+| Middle | Live view or last shot | Live view (Canon EOS, Nikon, Sony, Fujifilm, Panasonic and Olympus bodies that have it, with fps; untested, see below). On cameras without live view, each new photo is shown full screen as a review |
 | Bottom, above the shutter | Settings chips | Mode, shutter speed, aperture, ISO, exposure compensation, white balance, focus mode. Tap one to pick a value; greyed out when the camera's dial controls it |
 | Bottom centre | Shutter | Takes a picture with the current program. With the camera on **Bulb** and the *Single* program, tap once to open the shutter and again to close it |
 | Right of the shutter | Program | Pick or edit a shooting program (below) |
@@ -140,8 +140,20 @@ Older cameras on USB 1.1 (such as the D70s) copy at about 1 MB/s, so a large JPE
 
 ### What works on which camera
 - **Nikon**: tested on a D70s (connect, settings, shutter, flash mode, review and transfer).
-- **Canon EOS, Sony Alpha, live view, bulb, bracketing, time-lapse, focus stacking, movie**: implemented but not yet tested on real hardware. Please send a log (below) if something misbehaves.
-- **Other PTP cameras** (Fujifilm, Panasonic, Olympus, Pentax, Leica…): standard PTP settings and shutter.
+- **Canon EOS, Sony Alpha, Fujifilm, Panasonic, Olympus / OM System, bulb, bracketing, time-lapse, focus stacking, movie**: implemented but not yet tested on real hardware. Please send a log (below) if something misbehaves.
+- **Other PTP cameras** (Pentax, Leica, older bodies without a tether mode): standard PTP settings and shutter.
+
+| Brand | Own protocol | Live view over USB | Tested on a camera |
+|---|---|---|---|
+| Nikon | Yes | Yes, on bodies that have it | D70s only (that body has no live view) |
+| Canon EOS | Yes | Yes | No |
+| Sony Alpha | Yes | Yes | No |
+| Fujifilm | Yes | Yes, pauses for each shot | No |
+| Panasonic Lumix | Yes | Yes | No |
+| Olympus OM-D / OM System | Yes | Yes | No |
+| Pentax | No (standard PTP) | Not available | No |
+
+Live view is untested on every brand. The app says so the first time it starts on a camera, and switches live view off by itself if the camera sends no picture within 5 seconds.
 
 ## Sending a log when something goes wrong
 USB Cam keeps its own log of what happened with the camera (USB details, every command sent to a stills camera, errors). You don't need a computer or adb, which helps because the camera is using the phone's USB port.

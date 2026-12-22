@@ -24,15 +24,21 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     override fun start() { readAll() }
 
+    protected open val objectAddedEvents = setOf(Ptp.EC_ObjectAdded, 0xC101)
+
     protected fun readAll() {
+        readSettings()
+        lastFullRead = System.currentTimeMillis()
+        dirty = false
+    }
+
+    protected open fun readSettings() {
         for ((key, code) in propCodes) {
             val d = desc(code) ?: continue
             descs[key] = d
             settings[key] = toSetting(key, d)
         }
         desc(Ptp.DPC_BatteryLevel)?.let { battery = "${it.current}%" }
-        lastFullRead = System.currentTimeMillis()
-        dirty = false
     }
 
     protected fun toSetting(key: SettingKey, d: PropDesc): Setting {
@@ -76,7 +82,7 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     protected fun onEvent(code: Int, p1: Int) {
         when (code) {
-            Ptp.EC_ObjectAdded, 0xC101 -> pending += NewObject(p1)
+            in objectAddedEvents -> pending += NewObject(p1)
             Ptp.EC_DevicePropChanged -> dirty = true
             Ptp.EC_CaptureComplete -> captureDone = true
         }

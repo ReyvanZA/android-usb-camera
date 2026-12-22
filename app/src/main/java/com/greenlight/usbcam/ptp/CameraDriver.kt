@@ -27,7 +27,9 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
     val isoAuto get() = isoAuto(settings[SettingKey.ISO_AUTO], settings[SettingKey.ISO])
 
     open val canLiveView = false
+    open val liveViewTested = false
     open val canFocus = false
+    open val canAutofocus get() = canFocus
     open val canBulb = false
     open val canMovie = false
 
@@ -118,8 +120,10 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
         }
     }
 
+    protected open fun lists(code: Int) = code in info.properties
+
     protected fun desc(code: Int): PropDesc? = try {
-        if (code in info.properties) PropDesc.parse(PtpReader(ptp.transact(Ptp.OC_GetDevicePropDesc, code).data)) else null
+        if (lists(code)) PropDesc.parse(PtpReader(ptp.transact(Ptp.OC_GetDevicePropDesc, code).data)) else null
     } catch (t: Throwable) { null }
 
     protected fun putStd(code: Int, type: Int, v: Long) =
@@ -129,13 +133,29 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
         fun isoAuto(auto: Setting?, iso: Setting?): Boolean =
             auto?.current?.let { it.raw != 0L } ?: (iso?.current?.let { it.number == null } ?: false)
 
+        enum class Family { CANON, NIKON, SONY, FUJI, PANASONIC, OLYMPUS, STANDARD }
+
+        fun pick(vid: Int, ext: Long, ops: Set<Int>, props: Set<Int>, maker: String, model: String, panasonicAnswers: () -> Boolean): Family = when {
+            vid == Ptp.VENDOR_CANON && CanonDriver.OC_GetEvent in ops -> Family.CANON
+            vid == Ptp.VENDOR_NIKON || ext == 0x0AL -> Family.NIKON
+            vid == Ptp.VENDOR_SONY && SonyDriver.OC_SDIOConnect in ops -> Family.SONY
+            vid == Ptp.VENDOR_FUJI && FujiDriver.matches(props) -> Family.FUJI
+            OlympusDriver.matches(maker, model) -> Family.OLYMPUS
+            vid == Ptp.VENDOR_PANASONIC && (PanasonicDriver.OC_GetProperty in ops || (ext == PanasonicDriver.EXTENSION && panasonicAnswers())) -> Family.PANASONIC
+            else -> Family.STANDARD
+        }
+
         fun create(ptp: PtpConnection, info: DeviceInfo): CameraDriver {
-            val vid = ptp.device.vendorId
-            return when {
-                vid == Ptp.VENDOR_CANON && info.supports(CanonDriver.OC_GetEvent) -> CanonDriver(ptp, info)
-                vid == Ptp.VENDOR_NIKON || info.vendorExtensionId == 0x0AL -> NikonDriver(ptp, info)
-                vid == Ptp.VENDOR_SONY && info.supports(SonyDriver.OC_SDIOConnect) -> SonyDriver(ptp, info)
-                else -> StandardDriver(ptp, info)
+            val family = pick(ptp.device.vendorId, info.vendorExtensionId, info.operations, info.properties,
+                info.manufacturer, info.model) { PanasonicDriver.probe(ptp) }
+            return when (family) {
+                Family.CANON -> CanonDriver(ptp, info)
+                Family.NIKON -> NikonDriver(ptp, info)
+                Family.SONY -> SonyDriver(ptp, info)
+                Family.FUJI -> FujiDriver(ptp, info)
+                Family.PANASONIC -> PanasonicDriver(ptp, info)
+                Family.OLYMPUS -> OlympusDriver(ptp, info)
+                Family.STANDARD -> StandardDriver(ptp, info)
             }
         }
     }

@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.8.20)
+# USB Cam: feature summary (v0.9.0)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -45,9 +45,11 @@ USB host API (works without the phone maker's external-camera support).
 ## Camera remote (PTP stills cameras), new in 0.8.0
 - The app always starts on the main screen. When a stills camera is plugged in (USB mode PTP / PC Remote) the main screen opens the remote; it can also be opened from the camera icon on the main screen. Back (top left) returns to the main screen.
 - Log screen (document icon next to the settings icon on both screens): app log with USB device and endpoint details and every PTP command, with Refresh / Copy / Share / Clear.
-- Canon EOS, Nikon and Sony Alpha get their own protocols; any other PTP camera (Fujifilm, Panasonic,
-  Olympus, Pentax…) gets standard PTP (settings + shutter, live view only where the maker provides it).
-- Live view on the phone (Canon, Nikon, Sony), with fps shown.
+- Canon EOS, Nikon, Sony Alpha, Fujifilm (X and GFX bodies with USB tether shooting), Panasonic Lumix (PC Tether bodies) and Olympus OM-D / OM System get their own protocols; any other PTP camera (Pentax, Leica, older bodies of the brands above) gets standard PTP (settings + shutter).
+- Fujifilm: PC priority is switched on while connected and handed back on disconnect; focus then shoot through the camera's action property, bulb, new files found by event or by comparing the card before and after the shot.
+- Panasonic: shutter, aperture, ISO and exposure compensation through the camera's own property lists, manual focus drive, movie start/stop.
+- Olympus: shutter, aperture, ISO, exposure compensation, bulb (press and release held apart), focus drive, movie button.
+- Live view on the phone (Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus), with fps shown. All live view is untested on real cameras: the first time it starts on a camera model the app says so, "About this camera" marks it "(untested)", and if no picture arrives within 5 s live view switches itself off with a message. Fujifilm live view pauses for each shot. Pentax has no known live view over USB.
 - Sony settings: bodies from 2020 on (protocol 3.00) are set directly. Older bodies only accept "step up/down", so the app walks to the value: one jump of the estimated number of steps, then single steps, waiting up to 3 s for the camera to apply each one, stopping at the nearest value the camera offers. Shutter is set directly on older bodies that have the direct shutter property.
 - Older stills-only cameras (e.g. Nikon D70s) work without live view: settings and shutter as normal, and each new shot is fetched and shown full screen as a review. Bulb and focus options are hidden when the camera can't do them.
 - Settings row: mode, shutter, aperture, ISO, exposure compensation, white balance, focus mode
@@ -77,7 +79,8 @@ USB host API (works without the phone maker's external-camera support).
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
 - Util: shared helpers (error messages, insets, file naming).
 - ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),
-  CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver (+SonyStepper).
+  CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver (+SonyStepper) /
+  FujiDriver / PanasonicDriver / OlympusDriver.
 - remote/: Remote (session, camera thread, live view, programs), Program, Bracket, RemoteActivity, RemoteService.
 
 ## Build and tests

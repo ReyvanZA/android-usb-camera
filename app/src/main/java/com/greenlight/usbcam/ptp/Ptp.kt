@@ -17,6 +17,7 @@ object Ptp {
     const val VENDOR_OLYMPUS = 0x07B4
     const val VENDOR_PENTAX = 0x25FB
     const val VENDOR_LEICA = 0x1A98
+    const val VENDOR_OMSYSTEM = 0x33A2
 
     const val OC_GetDeviceInfo = 0x1001
     const val OC_OpenSession = 0x1002
@@ -26,7 +27,10 @@ object Ptp {
     const val OC_GetObjectInfo = 0x1008
     const val OC_GetObject = 0x1009
     const val OC_GetThumb = 0x100A
+    const val OC_DeleteObject = 0x100B
     const val OC_InitiateCapture = 0x100E
+    const val OC_TerminateOpenCapture = 0x1018
+    const val OC_InitiateOpenCapture = 0x101C
     const val OC_GetDevicePropDesc = 0x1014
     const val OC_GetDevicePropValue = 0x1015
     const val OC_SetDevicePropValue = 0x1016

@@ -20,6 +20,7 @@
     <string name="live_view">Live view from the camera</string>
     <string name="live_view_on">Live view</string>
     <string name="live_view_off">Live view off</string>
+    <string name="live_view_untested">Live view on this camera is untested. If the picture stays blank, please send a log.</string>
     <string name="last_shot">Last shot</string>
     <string name="program">Shooting program</string>
     <string name="back">Back to the video camera screen</string>
