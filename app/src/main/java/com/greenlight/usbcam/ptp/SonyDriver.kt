@@ -2,8 +2,10 @@ package com.greenlight.usbcam.ptp
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import android.util.Log
+import com.greenlight.usbcam.TAG
 import kotlin.math.abs
-import kotlin.math.ln
+import kotlin.math.log2
 
 class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info) {
     override val family = "Sony"
@@ -15,6 +17,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
 
     private val descs = mutableMapOf<Int, PropDesc>()
     private val captured = CapturedSlot()
+    private var v3 = false
 
     private val codes = linkedMapOf(
         SettingKey.MODE to Ptp.DPC_ExposureProgramMode,
@@ -30,7 +33,11 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
     override fun start() {
         ptp.transact(OC_SDIOConnect, 1, 0, 0, check = false)
         ptp.transact(OC_SDIOConnect, 2, 0, 0, check = false)
-        ptp.transact(OC_GetSDIOGetExtDeviceInfo, 0xC8, check = false)
+        var ext = ptp.transact(OC_GetSDIOGetExtDeviceInfo, PROTOCOL_3, check = false)
+        if (!ext.ok || ext.data.size < 2) ext = ptp.transact(OC_GetSDIOGetExtDeviceInfo, PROTOCOL_2, check = false)
+        val version = protocolVersion(ext.data)
+        v3 = version >= PROTOCOL_3
+        Log.i(TAG, "Sony protocol version $version, direct settings ${if (v3) "yes" else "no"}")
         ptp.transact(OC_SDIOConnect, 3, 0, 0, check = false)
         Thread.sleep(300)
         readAll()
@@ -41,7 +48,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
         if (data.size < 8) return
         val r = PtpReader(data, 8)
         while (r.remaining > 6) {
-            val d = try { PropDesc.parse(r, sony = true) } catch (t: Throwable) { break }
+            val d = try { PropDesc.parse(r, sony = true, sonyV3 = v3) } catch (t: Throwable) { break }
             descs[d.code] = d
         }
         for ((key, code) in codes) {
@@ -52,7 +59,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
                 SettingKey.APERTURE -> SYNTHETIC_APERTURE
                 else -> choices
             }
-            settings[key] = Setting(key, choice(key, d.current), choices, d.writable && d.enabled)
+            settings[key] = Setting(key, choice(key, d.current), choices, d.writable)
         }
         descs[DPC_BatteryLevel]?.current?.toInt()?.let { if (it in 0..100) battery = "$it%" }
     }
@@ -69,39 +76,49 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
     override fun set(key: SettingKey, choice: Choice) {
         val code = codes[key] ?: return
         val d = descs[code] ?: return
-        if (d.allowed.contains(choice.raw)) {
-            ptp.transact(OC_SetControlDeviceA, code, dataOut = PropDesc.encode(d.type, choice.raw), check = false)
-            Thread.sleep(200)
-            readAll()
-            if (descs[code]?.current == choice.raw) return
+        if (matches(key, choice)) return
+        if (v3 || d.allowed.contains(choice.raw)) {
+            if (setDirect(code, d.type, key, choice)) return
         }
-
-        val target = choice.number ?: if (choice.isBulb) 1e4 else return
-        stepTowards(key, code, target)
+        if (!v3 && key == SettingKey.SHUTTER) {
+            val direct = descs[DPC_ShutterSpeed2]
+            if (direct != null && setDirect(DPC_ShutterSpeed2, direct.type, key, choice)) return
+        }
+        val target = position(key, choice) ?: return
+        val stepper = SonyStepper(
+            step = { n -> ptp.transact(OC_SetControlDeviceB, code, dataOut = byteArrayOf(SonyStepper.stepByte(n)), check = false) },
+            read = { readAll(); settings[key]?.current?.let { position(key, it) } },
+        )
+        val result = stepper.moveTo(target)
+        Log.i(TAG, "Sony ${key.title} to ${choice.label}: $result after ${stepper.stepsSent} step(s), now ${settings[key]?.current?.label}")
+        if (result == SonyStepper.Result.STUCK || result == SonyStepper.Result.UNKNOWN)
+            throw java.io.IOException("the camera didn't move ${key.title.lowercase()} to ${choice.label} (it stayed at ${settings[key]?.current?.label ?: "an unknown value"})")
     }
 
-    private fun stepTowards(key: SettingKey, code: Int, target: Double) {
-        fun dist(): Double? {
-            val n = settings[key]?.current?.number ?: return null
-            return if (key == SettingKey.EV) n - target else ln(n / target)
-        }
-        var dir = 1
-        var flipped = false
-        var still = 0
-        repeat(60) {
-            val before = dist() ?: return
-            if (abs(before) < 0.04) return
-            val want = if (before > 0) -dir else dir
-            ptp.transact(OC_SetControlDeviceB, code, dataOut = byteArrayOf(if (want > 0) 0x01 else 0xFF.toByte()), check = false)
-            Thread.sleep(150)
+    private fun matches(key: SettingKey, choice: Choice): Boolean {
+        val now = settings[key]?.current ?: return false
+        if (now.raw == choice.raw) return true
+        val a = now.number; val b = choice.number
+        return key == SettingKey.SHUTTER && a != null && b != null && abs(a - b) <= b * 0.02
+    }
+
+    private fun setDirect(code: Int, type: Int, key: SettingKey, choice: Choice): Boolean {
+        ptp.transact(OC_SetControlDeviceA, code, dataOut = PropDesc.encode(type, choice.raw), check = false)
+        repeat(DIRECT_CHECKS) {
+            Thread.sleep(SonyStepper.POLL_MS)
             readAll()
-            val after = dist() ?: return
-            when {
-                abs(after - before) < 1e-6 -> if (++still >= 3) return
-                abs(after) > abs(before) -> { if (flipped) return; dir = -dir; flipped = true }
-                else -> still = 0
-            }
+            if (matches(key, choice)) return true
         }
+        return false
+    }
+
+    private fun position(key: SettingKey, choice: Choice): Double? {
+        if (key == SettingKey.ISO) {
+            val list = descs[DPC_ISO]?.allowed.orEmpty()
+            val i = list.indexOf(choice.raw)
+            if (list.size > 1) return if (i >= 0) i.toDouble() else null
+        }
+        return position(key, choice.number, choice.isBulb)
     }
 
     private fun button(code: Int, value: Int) {
@@ -196,7 +213,13 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
         const val OC_SetControlDeviceB = 0x9207
         const val OC_GetAllExtDevicePropInfo = 0x9209
 
+        const val PROTOCOL_2 = 0xC8
+        const val PROTOCOL_3 = 0x12C
+        private const val DIRECT_CHECKS = 6
+        private const val BULB_SECONDS = 60.0
+
         const val DPC_ShutterSpeed = 0xD20D
+        const val DPC_ShutterSpeed2 = 0xD229
         const val DPC_ObjectInMemory = 0xD215
         const val DPC_BatteryLevel = 0xD218
         const val DPC_ISO = 0xD21E
@@ -208,6 +231,25 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
         const val HANDLE_CAPTURED = 0xFFFFC001.toInt()
         const val HANDLE_LIVEVIEW = 0xFFFFC002.toInt()
 
+        fun protocolVersion(data: ByteArray): Int =
+            if (data.size < 2) PROTOCOL_2 else (data[0].toInt() and 0xFF) or ((data[1].toInt() and 0xFF) shl 8)
+
+        fun writable(v3: Boolean, code: Int, getSet: Int, flag: Int): Boolean = when {
+            v3 -> getSet == 1 && flag == 1
+            getSet and 0x80 != 0 -> true
+            flag == 1 -> true
+            flag == 0 -> code == Ptp.DPC_FlashMode
+            else -> code == Ptp.DPC_FocusMode || code == Ptp.DPC_ExposureMeteringMode
+        }
+
+        fun position(key: SettingKey, number: Double?, bulb: Boolean): Double? = when (key) {
+            SettingKey.SHUTTER -> (if (bulb) BULB_SECONDS else number)?.takeIf { it > 0 }?.let { -3 * log2(it) }
+            SettingKey.APERTURE -> number?.takeIf { it > 0 }?.let { 6 * log2(it) }
+            SettingKey.ISO -> number?.takeIf { it > 0 }?.let { 3 * log2(it) }
+            SettingKey.EV -> number?.let { it * 3 }
+            else -> null
+        }
+
         private val MODES = mapOf(1 to "M", 2 to "P", 3 to "A", 4 to "S", 0x8000 to "Auto", 0x8001 to "Auto+",
             0x8015 to "Pano", 0x8050 to "Movie P", 0x8051 to "Movie A", 0x8052 to "Movie S", 0x8053 to "Movie M",
             0x8040 to "MR1", 0x8041 to "MR2", 0x8042 to "MR3")
@@ -215,7 +257,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
 
         private val SYNTHETIC_SHUTTER: List<Choice> = buildList {
             val slow = listOf(30, 25, 20, 15, 13, 10, 8, 6, 5, 4)
-            slow.forEach { s -> add(Choice((s.toLong() shl 16) or 1, Labels.shutter(s.toDouble()), s.toDouble())) }
+            slow.forEach { s -> add(Choice((s * 10L shl 16) or 10, Labels.shutter(s.toDouble()), s.toDouble())) }
             listOf(3.2, 2.5, 2.0, 1.6, 1.3, 1.0, 0.8, 0.6, 0.5, 0.4, 0.3).forEach { s ->
                 add(Choice(((s * 10).toLong() shl 16) or 10, Labels.shutter(s), s))
             }

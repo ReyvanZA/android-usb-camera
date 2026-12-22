@@ -7,7 +7,7 @@ An Android app (Android 8 and newer) that does two jobs with a camera plugged in
 
 It talks to the camera over the USB host API (video cameras through [UVCAndroid](https://github.com/shiyinghan/UVCAndroid)), so it works even on phones whose maker doesn't support external cameras.
 
-**Current version: 0.8.19.** Download it from the [Releases](../../releases) page.
+**Current version: 0.8.20.** Download it from the [Releases](../../releases) page.
 
 See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 
@@ -48,7 +48,7 @@ See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 3. Plug the phone into the computer, accept the "Allow USB debugging?" prompt, then run:
 
    ```sh
-   adb install -r usbcam-0.8.19.apk
+   adb install -r usbcam-0.8.20.apk
    ```
 
 ### Updating
