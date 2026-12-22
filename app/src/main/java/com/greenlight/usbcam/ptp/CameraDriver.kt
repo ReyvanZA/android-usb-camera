@@ -133,7 +133,7 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
         fun isoAuto(auto: Setting?, iso: Setting?): Boolean =
             auto?.current?.let { it.raw != 0L } ?: (iso?.current?.let { it.number == null } ?: false)
 
-        enum class Family { CANON, NIKON, SONY, FUJI, PANASONIC, OLYMPUS, STANDARD }
+        enum class Family { CANON, NIKON, SONY, FUJI, PANASONIC, OLYMPUS, PENTAX, STANDARD }
 
         fun pick(vid: Int, ext: Long, ops: Set<Int>, props: Set<Int>, maker: String, model: String, panasonicAnswers: () -> Boolean): Family = when {
             vid == Ptp.VENDOR_CANON && CanonDriver.OC_GetEvent in ops -> Family.CANON
@@ -142,6 +142,7 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
             vid == Ptp.VENDOR_FUJI && FujiDriver.matches(props) -> Family.FUJI
             OlympusDriver.matches(maker, model) -> Family.OLYMPUS
             vid == Ptp.VENDOR_PANASONIC && (PanasonicDriver.OC_GetProperty in ops || (ext == PanasonicDriver.EXTENSION && panasonicAnswers())) -> Family.PANASONIC
+            PentaxDriver.matches(vid, ext) -> Family.PENTAX
             else -> Family.STANDARD
         }
 
@@ -155,6 +156,7 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
                 Family.FUJI -> FujiDriver(ptp, info)
                 Family.PANASONIC -> PanasonicDriver(ptp, info)
                 Family.OLYMPUS -> OlympusDriver(ptp, info)
+                Family.PENTAX -> PentaxDriver(ptp, info)
                 Family.STANDARD -> StandardDriver(ptp, info)
             }
         }

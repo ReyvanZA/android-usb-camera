@@ -38,7 +38,7 @@ class DriverPickTest {
 
     @Test fun otherCamerasAreNeverAskedThePanasonicQuestion() {
         var asked = false
-        assertEquals(Family.STANDARD, pick(Ptp.VENDOR_PENTAX, ext = PanasonicDriver.EXTENSION, probe = { asked = true; true }))
+        assertEquals(Family.PENTAX, pick(Ptp.VENDOR_PENTAX, ext = PanasonicDriver.EXTENSION, probe = { asked = true; true }))
         assertEquals(Family.NIKON, pick(Ptp.VENDOR_NIKON, probe = { asked = true; true }))
         assertFalse(asked)
     }
