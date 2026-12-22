@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.8.19)
+# USB Cam: feature summary (v0.8.20)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -48,6 +48,7 @@ USB host API (works without the phone maker's external-camera support).
 - Canon EOS, Nikon and Sony Alpha get their own protocols; any other PTP camera (Fujifilm, Panasonic,
   Olympus, Pentax…) gets standard PTP (settings + shutter, live view only where the maker provides it).
 - Live view on the phone (Canon, Nikon, Sony), with fps shown.
+- Sony settings: bodies from 2020 on (protocol 3.00) are set directly. Older bodies only accept "step up/down", so the app walks to the value: one jump of the estimated number of steps, then single steps, waiting up to 3 s for the camera to apply each one, stopping at the nearest value the camera offers. Shutter is set directly on older bodies that have the direct shutter property.
 - Older stills-only cameras (e.g. Nikon D70s) work without live view: settings and shutter as normal, and each new shot is fetched and shown full screen as a review. Bulb and focus options are hidden when the camera can't do them.
 - Settings row: mode, shutter, aperture, ISO, exposure compensation, white balance, focus mode
   (tap to pick; greyed out when the camera's dial or mode controls it).
@@ -76,7 +77,7 @@ USB host API (works without the phone maker's external-camera support).
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
 - Util: shared helpers (error messages, insets, file naming).
 - ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),
-  CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver.
+  CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver (+SonyStepper).
 - remote/: Remote (session, camera thread, live view, programs), Program, Bracket, RemoteActivity, RemoteService.
 
 ## Build and tests
