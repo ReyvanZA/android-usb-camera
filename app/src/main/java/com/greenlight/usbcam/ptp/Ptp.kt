@@ -18,6 +18,8 @@ object Ptp {
     const val VENDOR_PENTAX = 0x25FB
     const val VENDOR_LEICA = 0x1A98
     const val VENDOR_OMSYSTEM = 0x33A2
+    const val VENDOR_PENTAX_OLD = 0x0A17
+    const val VENDOR_RICOH = 0x05CA
 
     const val OC_GetDeviceInfo = 0x1001
     const val OC_OpenSession = 0x1002

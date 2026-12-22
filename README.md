@@ -7,7 +7,7 @@ An Android app (Android 8 and newer) that does two jobs with a camera plugged in
 
 It talks to the camera over the USB host API (video cameras through [UVCAndroid](https://github.com/shiyinghan/UVCAndroid)), so it works even on phones whose maker doesn't support external cameras.
 
-**Current version: 0.9.0.** Download it from the [Releases](../../releases) page.
+**Current version: 0.9.1.** Download it from the [Releases](../../releases) page.
 
 See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 
@@ -48,7 +48,7 @@ See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 3. Plug the phone into the computer, accept the "Allow USB debugging?" prompt, then run:
 
    ```sh
-   adb install -r usbcam-0.9.0.apk
+   adb install -r usbcam-0.9.1.apk
    ```
 
 ### Updating
@@ -141,7 +141,8 @@ Older cameras on USB 1.1 (such as the D70s) copy at about 1 MB/s, so a large JPE
 ### What works on which camera
 - **Nikon**: tested on a D70s (connect, settings, shutter, flash mode, review and transfer).
 - **Canon EOS, Sony Alpha, Fujifilm, Panasonic, Olympus / OM System, bulb, bracketing, time-lapse, focus stacking, movie**: implemented but not yet tested on real hardware. Please send a log (below) if something misbehaves.
-- **Other PTP cameras** (Pentax, Leica, older bodies without a tether mode): standard PTP settings and shutter.
+- **Pentax / Ricoh**: standard PTP settings and shutter, with the shutter speed read from Ricoh's own property where the body has it. Untested.
+- **Other PTP cameras** (Leica, older bodies without a tether mode): standard PTP settings and shutter.
 
 | Brand | Own protocol | Live view over USB | Tested on a camera |
 |---|---|---|---|
@@ -151,7 +152,7 @@ Older cameras on USB 1.1 (such as the D70s) copy at about 1 MB/s, so a large JPE
 | Fujifilm | Yes | Yes, pauses for each shot | No |
 | Panasonic Lumix | Yes | Yes | No |
 | Olympus OM-D / OM System | Yes | Yes | No |
-| Pentax | No (standard PTP) | Not available | No |
+| Pentax / Ricoh | Partly (shutter speed) | Not available | No |
 
 Live view is untested on every brand. The app says so the first time it starts on a camera, and switches live view off by itself if the camera sends no picture within 5 seconds.
 
