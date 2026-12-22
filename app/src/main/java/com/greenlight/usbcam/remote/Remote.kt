@@ -357,6 +357,8 @@ object Remote {
             try {
                 d.liveViewStart()
                 liveViewOn = true
+                liveStartedAt = SystemClock.elapsedRealtime()
+                liveFrames = 0
                 changed()
                 exec.execute { frameLoop(exec) }
             } catch (t: Throwable) {
@@ -370,17 +372,36 @@ object Remote {
 
     private var frameTimes = ArrayDeque<Long>()
     private var misses = 0
+    private const val LIVE_FIRST_FRAME_MS = 5000L
+    private var liveStartedAt = 0L
+    private var liveFrames = 0
+
+    private fun liveViewGaveNothing(d: CameraDriver): Boolean {
+        if (liveFrames > 0 || running || SystemClock.elapsedRealtime() - liveStartedAt < LIVE_FIRST_FRAME_MS) return false
+        Log.w(TAG, "no live view frame in $LIVE_FIRST_FRAME_MS ms, switching live view off")
+        liveViewOn = false
+        liveViewWanted = false
+        safe("live view stop") { d.liveViewStop() }
+        message("The camera sent no live view picture, so live view is off. Live view on ${d.family} cameras is untested: please send a log.")
+        changed()
+        return true
+    }
 
     private fun frameLoop(exec: ScheduledExecutorService) {
         if (exec !== cam || !liveViewOn) return
         val d = driver ?: return
-        if (!visible) { exec.schedule({ frameLoop(exec) }, 300, TimeUnit.MILLISECONDS); return }
+        if (!visible) {
+            if (liveFrames == 0) liveStartedAt = SystemClock.elapsedRealtime()
+            exec.schedule({ frameLoop(exec) }, 300, TimeUnit.MILLISECONDS)
+            return
+        }
         var delay = 15L
         try {
             val jpeg = d.liveViewFrame()
             val bmp = jpeg?.let { decode(it, 1) }
             if (bmp != null) {
                 misses = 0
+                if (liveFrames++ == 0) Log.i(TAG, "first live view frame: ${jpeg.size} B, ${bmp.width}x${bmp.height}")
                 val now = SystemClock.elapsedRealtime()
                 frameTimes.addLast(now)
                 while (frameTimes.size > 1 && now - frameTimes.first() > 2000) frameTimes.removeFirst()
@@ -388,7 +409,10 @@ object Remote {
                 main.post { listeners.toList().forEach { it.onFrame(bmp) } }
             } else {
                 delay = 100
+                if (jpeg != null && liveFrames == 0 && misses == 0)
+                    Log.w(TAG, "live view data is not a picture: ${jpeg.size} B, starts ${jpeg.take(16).joinToString(" ") { "%02X".format(it) }}")
                 if (++misses > 100) { misses = 0; Log.w(TAG, "no live view frames") }
+                if (liveViewGaveNothing(d)) return
             }
         } catch (t: Throwable) {
             Log.w(TAG, "live view frame", t)
@@ -411,7 +435,7 @@ object Remote {
                 throw t
             }
         } else {
-            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; cam?.let { e -> e.execute { frameLoop(e) } } }
+            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; liveStartedAt = SystemClock.elapsedRealtime(); liveFrames = 0; cam?.let { e -> e.execute { frameLoop(e) } } }
             it.movieStart(); movieOn = true
         }
     }

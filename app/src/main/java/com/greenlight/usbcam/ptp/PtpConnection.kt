@@ -32,6 +32,7 @@ class PtpConnection private constructor(
     }
 
     private var transactionId = 0
+    @Volatile var lastTransactionId = 0; private set
 
     private val chunk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) 256 * 1024 else 16 * 1024
     private val packet = epIn.maxPacketSize.coerceAtLeast(64)
@@ -46,9 +47,10 @@ class PtpConnection private constructor(
         dataOut: ByteArray? = null,
         timeoutMs: Int = 10_000,
         check: Boolean = true,
+        quiet: Boolean = false,
     ): Response {
         val t0 = SystemClock.elapsedRealtime()
-        val loud = op !in QUIET_OPS
+        val loud = !quiet && op !in QUIET_OPS
         if (loud) Log.i("UsbCam", "PTP > %04X %s%s".format(op, params.joinToString(" ") { "%X".format(it) }, dataOut?.let { " +${it.size}B" } ?: ""))
         try {
             val r = exchange(op, params, dataOut, timeoutMs, check)
@@ -67,6 +69,7 @@ class PtpConnection private constructor(
         if (closed) throw IOException("camera disconnected")
         spill = null
         val tid = if (op == Ptp.OC_OpenSession) { transactionId = 1; 0 } else transactionId++
+        lastTransactionId = tid
         send(container(Ptp.TYPE_COMMAND, op, tid, params, null))
         if (dataOut != null) send(container(Ptp.TYPE_DATA, op, tid, IntArray(0), dataOut))
 
@@ -322,6 +325,7 @@ class PtpConnection private constructor(
         }
 
         val KNOWN_VENDORS = setOf(Ptp.VENDOR_CANON, Ptp.VENDOR_NIKON, Ptp.VENDOR_SONY, Ptp.VENDOR_FUJI,
-            Ptp.VENDOR_PANASONIC, Ptp.VENDOR_OLYMPUS, Ptp.VENDOR_PENTAX, Ptp.VENDOR_LEICA)
+            Ptp.VENDOR_PANASONIC, Ptp.VENDOR_OLYMPUS, Ptp.VENDOR_PENTAX, Ptp.VENDOR_LEICA, Ptp.VENDOR_OMSYSTEM,
+            Ptp.VENDOR_PENTAX_OLD, Ptp.VENDOR_RICOH)
     }
 }

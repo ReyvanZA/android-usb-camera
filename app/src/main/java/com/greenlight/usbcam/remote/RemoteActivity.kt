@@ -260,8 +260,10 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         binding.liveToggle.visibility = if (d?.canLiveView == true) View.VISIBLE else View.GONE
         binding.liveToggle.text = getString(if (Remote.liveViewWanted) R.string.live_view_off else R.string.live_view_on)
         val focus = d?.canFocus == true
-        listOf(binding.af, binding.focusFar1, binding.focusFar3, binding.focusNear1, binding.focusNear3)
+        listOf(binding.focusFar1, binding.focusFar3, binding.focusNear1, binding.focusNear3)
             .forEach { it.visibility = if (focus) View.VISIBLE else View.GONE }
+        binding.af.visibility = if (d?.canAutofocus == true) View.VISIBLE else View.GONE
+        if (d != null && Remote.liveViewOn && !d.liveViewTested) noteUntestedLiveView(d.model)
         binding.movie.visibility = if (d?.canMovie == true) View.VISIBLE else View.GONE
         binding.movie.text = if (Remote.movieOn) "■ STOP" else "● REC"
 
@@ -276,6 +278,13 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         }
 
         renderSettings(d?.settings?.values?.toList().orEmpty(), d?.isoAuto == true)
+    }
+
+    private fun noteUntestedLiveView(model: String) {
+        val key = "live_view_note_$model"
+        if (prefs.sp.getBoolean(key, false)) return
+        prefs.sp.edit { putBoolean(key, true) }
+        toast(getString(R.string.live_view_untested), long = true)
     }
 
     private fun renderSettings(list: List<Setting>, isoAuto: Boolean) {
@@ -433,7 +442,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             appendLine("Protocol: ${d.family}")
             appendLine("USB id %04X:%04X".format(d.ptp.device.vendorId, d.ptp.device.productId))
             appendLine()
-            appendLine("Live view: ${yes(d.canLiveView)}   Focus: ${yes(d.canFocus)}")
+            appendLine("Live view: ${yes(d.canLiveView)}${if (d.canLiveView && !d.liveViewTested) " (untested)" else ""}   Focus: ${yes(d.canFocus)}")
             appendLine("Bulb: ${yes(d.canBulb)}   Movie: ${yes(d.canMovie)}")
             appendLine("Thumbnails: ${yes(d.info.supports(Ptp.OC_GetThumb))}")
             appendLine("Shots this session: ${Remote.shotsThisSession}")

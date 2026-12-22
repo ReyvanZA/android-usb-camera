@@ -17,6 +17,9 @@ object Ptp {
     const val VENDOR_OLYMPUS = 0x07B4
     const val VENDOR_PENTAX = 0x25FB
     const val VENDOR_LEICA = 0x1A98
+    const val VENDOR_OMSYSTEM = 0x33A2
+    const val VENDOR_PENTAX_OLD = 0x0A17
+    const val VENDOR_RICOH = 0x05CA
 
     const val OC_GetDeviceInfo = 0x1001
     const val OC_OpenSession = 0x1002
@@ -26,7 +29,10 @@ object Ptp {
     const val OC_GetObjectInfo = 0x1008
     const val OC_GetObject = 0x1009
     const val OC_GetThumb = 0x100A
+    const val OC_DeleteObject = 0x100B
     const val OC_InitiateCapture = 0x100E
+    const val OC_TerminateOpenCapture = 0x1018
+    const val OC_InitiateOpenCapture = 0x101C
     const val OC_GetDevicePropDesc = 0x1014
     const val OC_GetDevicePropValue = 0x1015
     const val OC_SetDevicePropValue = 0x1016
@@ -56,6 +62,7 @@ object Ptp {
     const val DPC_WhiteBalance = 0x5005
     const val DPC_FNumber = 0x5007
     const val DPC_FocusMode = 0x500A
+    const val DPC_ExposureMeteringMode = 0x500B
     const val DPC_FlashMode = 0x500C
     const val DPC_ExposureTime = 0x500D
     const val DPC_ExposureProgramMode = 0x500E
@@ -161,13 +168,14 @@ class PropDesc(
     val enabled: Boolean = true,
 ) {
     companion object {
-        fun parse(r: PtpReader, sony: Boolean = false): PropDesc {
+        fun parse(r: PtpReader, sony: Boolean = false, sonyV3: Boolean = false): PropDesc {
             val code = r.u16(); val type = r.u16()
             val getSet = r.u8()
-            val enabled = if (sony) r.u8() != 0 else true
+            val flag = if (sony) r.u8() else 1
             r.value(type)
             val current = r.value(type)
-            val allowed = when (r.u8()) {
+            val form = r.u8()
+            var allowed = when (form) {
                 1 -> {
                     val min = r.value(type); val max = r.value(type); val step = r.value(type)
                     if (step <= 0 || (max - min) / step > 400) emptyList()
@@ -177,8 +185,13 @@ class PropDesc(
                 else -> emptyList()
             }
 
-            val writable = if (sony) getSet != 0 else getSet == 1
-            return PropDesc(code, type, writable, current, allowed, enabled)
+            if (sony && form == 2 && r.remaining >= 2) {
+                val mark = r.pos
+                val n = r.u16()
+                if (n < 0x200) allowed = List(n) { r.value(type) } else r.pos = mark
+            }
+            val writable = if (sony) SonyDriver.writable(sonyV3, code, getSet, flag) else getSet == 1
+            return PropDesc(code, type, writable, current, allowed)
         }
 
         fun encode(type: Int, v: Long): ByteArray {

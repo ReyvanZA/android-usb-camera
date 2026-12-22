@@ -121,10 +121,27 @@ class PtpDataTest {
     @Test fun sonyPropDescHasEnabledByte() {
         val b = buf().putShort(0x5007).putShort(4).put(2).put(0).putShort(0).putShort(560).put(2).putShort(2).putShort(400).putShort(560)
         val d = PropDesc.parse(PtpReader(b.bytes()), sony = true)
-        assertTrue(d.writable)
-        assertFalse(d.enabled)
+        assertFalse(d.writable)
         assertEquals(560L, d.current)
         assertEquals(listOf(400L, 560L), d.allowed)
+    }
+
+    @Test fun sonySecondValueListReplacesTheFirstAndKeepsTheNextPropertyAligned() {
+        val b = buf()
+            .putShort(0x5007).putShort(4).put(1).put(1).putShort(0).putShort(560)
+            .put(2).putShort(3).putShort(280).putShort(400).putShort(560)
+            .putShort(2).putShort(400).putShort(560)
+            .putShort(0xD21E.toShort()).putShort(6).put(1).put(1).putInt(0).putInt(800)
+            .put(2).putShort(2).putInt(400).putInt(800)
+        val r = PtpReader(b.bytes())
+        val f = PropDesc.parse(r, sony = true, sonyV3 = true)
+        val iso = PropDesc.parse(r, sony = true, sonyV3 = true)
+        assertEquals(listOf(400L, 560L), f.allowed)
+        assertTrue(f.writable)
+        assertEquals(0xD21E, iso.code)
+        assertEquals(800L, iso.current)
+        assertEquals(listOf(400L, 800L), iso.allowed)
+        assertEquals(0, r.remaining)
     }
 
     @Test fun encodeUsesTheTypeSize() {
