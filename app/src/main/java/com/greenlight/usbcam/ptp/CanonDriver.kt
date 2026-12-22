@@ -219,6 +219,7 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
                     else 2.0.pow(stops(v - 8) / 2).let { Choice(raw, Labels.aperture(it), Labels.nominalAperture(it)) }
                 SettingKey.ISO -> if (v == 0) Choice(raw, "ISO Auto")
                     else (100 * 2.0.pow(stops(v - 0x48))).let { Choice(raw, Labels.iso(it), Labels.nominalIso(it).toDouble()) }
+                SettingKey.ISO_AUTO -> Choice(raw, Labels.onOff(raw))
                 SettingKey.EV -> stops((v and 0xFF).toByte().toInt()).let { Choice(raw, Labels.ev(it), it) }
                 SettingKey.WB -> Choice(raw, WB[v] ?: "WB $v")
                 SettingKey.MODE -> Choice(raw, MODES[v] ?: "Mode $v")

@@ -89,6 +89,8 @@ object Labels {
         else -> "Flash mode %X".format(v)
     }
 
+    fun onOff(v: Long): String = if (v == 0L) "Off" else "On"
+
     fun focusMode(v: Long): String = when (v.toInt()) {
         1 -> "MF"; 2 -> "AF"; 3 -> "Macro"; 0x8010 -> "AF-S"; 0x8011 -> "AF-C"; 0x8012 -> "AF-A"; 0x8013 -> "AF-F"
         else -> "Focus %X".format(v)

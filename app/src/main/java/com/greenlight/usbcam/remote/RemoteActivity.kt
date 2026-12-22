@@ -275,18 +275,19 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             binding.flash.alpha = if (flash.canChange) 1f else 0.5f
         }
 
-        renderSettings(d?.settings?.values?.toList().orEmpty())
+        renderSettings(d?.settings?.values?.toList().orEmpty(), d?.isoAuto == true)
     }
 
-    private fun renderSettings(list: List<Setting>) {
-        val key = list.joinToString("|") { "${it.key}=${it.current?.label}/${it.canChange}" }
+    private fun renderSettings(list: List<Setting>, isoAuto: Boolean) {
+        val key = list.joinToString("|") { "${it.key}=${it.current?.label}/${it.canChange}" } + "|$isoAuto"
         if (key == shownSettings) return
         shownSettings = key
         val row = binding.settingsRow
         row.removeAllViews()
         for (s in list.filter { it.key != SettingKey.FLASH }) {
             val chip = TextView(this).apply {
-                text = "${s.key.title}\n${s.current?.label ?: "–"}"
+                val auto = if (s.key == SettingKey.ISO && isoAuto && s.current?.number != null) " (Auto)" else ""
+                text = "${s.key.title}\n${s.current?.label ?: "–"}$auto"
                 gravity = Gravity.CENTER
                 setTextColor(if (s.canChange) 0xFFFFFFFF.toInt() else 0xAAFFFFFF.toInt())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)

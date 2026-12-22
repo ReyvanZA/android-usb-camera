@@ -36,7 +36,8 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
     }
 
     protected fun toSetting(key: SettingKey, d: PropDesc): Setting {
-        val choices = d.allowed.map { choice(key, it) }
+        val allowed = if (key == SettingKey.ISO_AUTO && d.allowed.size < 2) listOf(0L, 1L) else d.allowed
+        val choices = allowed.map { choice(key, it) }
         return Setting(key, choice(key, d.current), choices, d.writable && d.enabled)
     }
 
@@ -50,6 +51,7 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
         SettingKey.APERTURE -> (raw / 100.0).let { Choice(raw, Labels.aperture(it), it) }
         SettingKey.ISO -> if (raw == 0xFFFFL || raw == 0xFFFFFFL || raw == 0L) Choice(raw, "ISO Auto")
                           else Choice(raw, "ISO $raw", raw.toDouble())
+        SettingKey.ISO_AUTO -> Choice(raw, Labels.onOff(raw))
         SettingKey.EV -> (raw.toShort() / 1000.0).let { Choice(raw, Labels.ev(it), it) }
         SettingKey.WB -> Choice(raw, Labels.whiteBalance(raw))
         SettingKey.MODE -> Choice(raw, Labels.program(raw))

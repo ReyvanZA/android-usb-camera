@@ -236,6 +236,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
             }
             SettingKey.APERTURE -> if (raw == 0L) Choice(raw, "f/--") else (raw / 100.0).let { Choice(raw, Labels.aperture(it), it) }
             SettingKey.ISO -> (raw and 0xFFFFFF).let { if (it == 0xFFFFFFL || it == 0L) Choice(raw, "ISO Auto") else Choice(raw, "ISO $it", it.toDouble()) }
+            SettingKey.ISO_AUTO -> Choice(raw, Labels.onOff(raw))
             SettingKey.EV -> (raw.toShort() / 1000.0).let { Choice(raw, Labels.ev(it), it) }
             SettingKey.WB -> Choice(raw, Labels.whiteBalance(raw))
             SettingKey.MODE -> Choice(raw, MODES[(raw and 0xFFFF).toInt()] ?: "Mode %X".format(raw))
