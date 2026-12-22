@@ -3,12 +3,14 @@ package com.greenlight.usbcam
 import android.content.ContentValues
 import android.content.Context
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -44,14 +46,39 @@ fun userMessage(t: Throwable): String {
 object MediaFiles {
     const val PHOTO_DIR = "Pictures/USB Cam"
     const val VIDEO_DIR = "Movies/USB Cam"
+    const val RAW_DIR = "Download/USB Cam"
 
-    fun photoValues() = values("jpg", "image/jpeg", PHOTO_DIR)
-    fun videoValues(suffix: String = "") = values("mp4", "video/mp4", VIDEO_DIR, suffix)
+    fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
-    private fun values(ext: String, mime: String, dir: String, suffix: String = "") = ContentValues().apply {
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        put(MediaStore.MediaColumns.DISPLAY_NAME, "USBCam_$stamp$suffix.$ext")
+    fun photoValues() = values("USBCam_${stamp()}.jpg", "image/jpeg", PHOTO_DIR)
+    fun videoValues(stamp: String = stamp(), suffix: String = "") = values("USBCam_$stamp$suffix.mp4", "video/mp4", VIDEO_DIR)
+
+    @Suppress("DEPRECATION")
+    fun values(name: String, mime: String, dir: String) = ContentValues().apply {
         put(MediaStore.MediaColumns.MIME_TYPE, mime)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
+        } else {
+            val file = legacyFile(dir, name)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(MediaStore.MediaColumns.DATA, file.absolutePath)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun legacyFile(dir: String, name: String): File {
+        val folder = File(Environment.getExternalStorageDirectory(), dir)
+        safe("create $dir") { folder.mkdirs() }
+        return File(folder, freeName(name) { File(folder, it).exists() })
+    }
+
+    fun freeName(name: String, taken: (String) -> Boolean): String {
+        if (!taken(name)) return name
+        val dot = name.lastIndexOf('.')
+        val stem = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        for (n in 1..999) "$stem ($n)$ext".let { if (!taken(it)) return it }
+        return "$stem (${System.currentTimeMillis()})$ext"
     }
 }

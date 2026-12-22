@@ -1,6 +1,5 @@
 package com.greenlight.usbcam.remote
 
-import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,7 +7,6 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -26,7 +24,6 @@ import com.greenlight.usbcam.ptp.Ptp
 import com.greenlight.usbcam.ptp.PtpConnection
 import com.greenlight.usbcam.ptp.PtpException
 import com.greenlight.usbcam.ptp.SettingKey
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -51,6 +48,8 @@ object Remote {
     @Volatile var connecting = false; private set
     @Volatile var error: String? = null; private set
     val device get() = driver?.ptp?.device
+    @Volatile private var pendingName: String? = null
+    val targetName: String? get() = driver?.ptp?.device?.deviceName ?: pendingName.takeIf { connecting }
 
     @Volatile var liveViewWanted = false; private set
     @Volatile var liveViewOn = false; private set
@@ -86,6 +85,7 @@ object Remote {
         if (driver?.ptp?.device?.deviceName == device.deviceName || connecting) return
         disconnect()
         appContext = context.applicationContext
+        pendingName = device.deviceName
         connecting = true; error = null; changed()
         val exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "ptp").apply { priority = Thread.MAX_PRIORITY - 1 } }
         cam = exec
@@ -158,18 +158,22 @@ object Remote {
 
     fun disconnect() {
         stopProgram()
-        handBulb = false; progress = null; connecting = false
+        handBulb = false; bulbClosing = false; progress = null; connecting = false; pendingName = null
         lastPreview = null
         val exec = cam ?: return
         cam = null
         val d = driver
         driver = null
+        val movie = movieOn
         liveViewOn = false; movieOn = false; bulbOpenSince = 0
         val latch = java.util.concurrent.CountDownLatch(1)
         closing = latch
         exec.execute {
             try {
                 if (d != null) {
+                    if (bulbHeld) safe("close the shutter before disconnecting") { d.bulbEnd() }
+                    if (movie || movieOn) safe("stop the movie before disconnecting") { d.movieStop() }
+                    bulbHeld = false; movieOn = false
                     try { d.stop() } catch (t: Throwable) { Log.w(TAG, "driver stop", t) }
                     try { d.ptp.transact(Ptp.OC_CloseSession, check = false, timeoutMs = 2000) } catch (_: Throwable) {}
                     d.ptp.close()
@@ -184,9 +188,13 @@ object Remote {
 
     fun clearError() { if (driver == null && !connecting) error = null }
 
-    fun detached(device: UsbDevice) {
-        val d = driver ?: return
-        if (d.ptp.device.deviceName != device.deviceName) return
+    fun detached(deviceName: String) {
+        val d = driver
+        if (d == null) {
+            if (connecting && pendingName == deviceName) { disconnect(); error = null }
+            return
+        }
+        if (d.ptp.device.deviceName != deviceName) return
         stopRequested = true
         d.ptp.close()
         disconnect()
@@ -217,6 +225,9 @@ object Remote {
         } catch (e: java.util.concurrent.TimeoutException) {
             f.cancel(true)
             throw IOException("the camera stopped answering")
+        } catch (e: InterruptedException) {
+            f.cancel(false)
+            throw e
         }
     }
 
@@ -262,21 +273,28 @@ object Remote {
             shotsThisSession++
             var name = f.name
             var jpeg = f.jpeg
-            if (name == null || jpeg == null) {
+            var size: Long? = null
+            var format: Int? = null
+            val mayCopyRaw = jpeg == false && transferMode == Transfer.ALL && !d.mustDownload
+            if (name == null || jpeg == null || mayCopyRaw) {
                 val oi = d.objectInfo(f.handle)
                 if (oi == null) Log.w(TAG, "no object info for ${"%X".format(f.handle)}; ${d.describeStorage()}")
-                oi?.let { name = name ?: it.filename; jpeg = jpeg ?: it.isJpeg }
+                else { name = name ?: oi.filename; jpeg = jpeg ?: oi.isJpeg; size = oi.size; format = oi.format }
             }
             lastName = name
             var thumb: Bitmap? = d.thumbnail(f.handle)?.let { decode(it, 1) }
             val isJpeg = jpeg == true
             val wantPreview = !d.canLiveView && isJpeg
-            val transfer = d.mustDownload || Transfer.wants(transferMode, isJpeg)
+            var transfer = d.mustDownload || (Transfer.wants(transferMode, isJpeg) && (isJpeg || Transfer.isStill(name, format)))
+            if (transfer && !d.mustDownload && size != null && !Transfer.fits(size, Runtime.getRuntime().maxMemory())) {
+                transfer = false
+                message("${name ?: "A file"} is too large to copy to the phone (${Transfer.megabytes(size)}), so it stays on the camera's card")
+            }
             if (transfer || wantPreview) {
                 try {
                     val bytes = d.download(f.handle)
                     if (transfer) {
-                        lastSavedUri = save(name ?: "remote_${System.currentTimeMillis()}.${if (isJpeg) "jpg" else "raw"}", bytes, isJpeg)
+                        lastSavedUri = save(name, bytes, isJpeg)
                     }
                     if (isJpeg) {
                         val full = decodeFit(bytes, 2048)
@@ -307,22 +325,17 @@ object Remote {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     } catch (t: Throwable) { null }
 
-    private fun save(name: String, bytes: ByteArray, jpeg: Boolean): Uri? {
+    private fun save(reported: String?, bytes: ByteArray, jpeg: Boolean): Uri? {
         val ctx = appContext ?: return null
         val cr = ctx.contentResolver
+        val name = Transfer.fileName(reported, "remote_${System.currentTimeMillis()}.${if (jpeg) "jpg" else "raw"}")
         if (!jpeg && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "USB Cam").apply { mkdirs() }
-            val file = File(dir, name)
+            val file = MediaFiles.legacyFile(MediaFiles.RAW_DIR, name)
             file.writeBytes(bytes)
             return Uri.fromFile(file)
         }
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, if (jpeg) "image/jpeg" else "application/octet-stream")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, if (jpeg) MediaFiles.PHOTO_DIR else "Download/USB Cam")
-        }
+        val values = MediaFiles.values(name, if (jpeg) "image/jpeg" else "application/octet-stream",
+            if (jpeg) MediaFiles.PHOTO_DIR else MediaFiles.RAW_DIR)
         val collection = if (jpeg) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             else MediaStore.Downloads.EXTERNAL_CONTENT_URI
         val uri = cr.insert(collection, values) ?: throw IOException("the phone refused to create the file")
@@ -389,7 +402,15 @@ object Remote {
     fun autofocus() = run("Autofocus") { it.autofocus() }
     fun focus(steps: Int) = run("Focus") { it.focusDrive(steps) }
     fun toggleMovie() = run("Movie recording") {
-        if (movieOn) { it.movieStop(); movieOn = false } else {
+        if (movieOn) {
+            try {
+                it.movieStop()
+                movieOn = false
+            } catch (t: Throwable) {
+                if (!(t is PtpException && t.code == Ptp.RC_DeviceBusy)) movieOn = false
+                throw t
+            }
+        } else {
             if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; cam?.let { e -> e.execute { frameLoop(e) } } }
             it.movieStart(); movieOn = true
         }
@@ -404,6 +425,11 @@ object Remote {
     }
 
     @Volatile private var handBulb = false
+    @Volatile private var bulbClosing = false
+    @Volatile private var bulbHeld = false
+
+    private fun openBulb(d: CameraDriver) { d.bulbStart(); bulbHeld = true }
+    private fun closeBulb(d: CameraDriver) { d.bulbEnd(); bulbHeld = false }
 
     val busy get() = running || handBulb || movieOn
 
@@ -412,7 +438,7 @@ object Remote {
             handBulb = true
             run("Bulb") {
                 try {
-                    it.bulbStart()
+                    openBulb(it)
                     bulbOpenSince = SystemClock.elapsedRealtime()
                 } catch (t: Throwable) {
                     handBulb = false
@@ -422,9 +448,18 @@ object Remote {
             }
             main.removeCallbacks(tickHandBulbRunnable)
             tickHandBulb()
-        } else {
-            handBulb = false
-            run("Bulb") { bulbOpenSince = 0; it.bulbEnd(); progress = "Saving…"; changed(); handleNewFiles(it, it.waitCaptureDone(15_000)); progress = null }
+        } else if (!bulbClosing) {
+            bulbClosing = true
+            run("Bulb") {
+                try {
+                    closeBulb(it)
+                    handBulb = false; bulbOpenSince = 0
+                    progress = "Saving…"; changed()
+                    try { handleNewFiles(it, it.waitCaptureDone(15_000)) } finally { progress = null }
+                } finally {
+                    bulbClosing = false
+                }
+            }
         }
     }
 
@@ -433,8 +468,11 @@ object Remote {
     private fun tickHandBulb() {
         if (!handBulb) return
         val since = bulbOpenSince
-        progress = if (since > 0) "Bulb open ${Labels.seconds(((SystemClock.elapsedRealtime() - since) / 1000).toDouble())} · tap to close"
-                   else "Opening shutter…"
+        progress = when {
+            bulbClosing -> "Closing shutter…"
+            since > 0 -> "Bulb open ${Labels.seconds(((SystemClock.elapsedRealtime() - since) / 1000).toDouble())} · tap to close"
+            else -> "Opening shutter…"
+        }
         changed()
         main.postDelayed(tickHandBulbRunnable, 500)
     }
@@ -449,7 +487,6 @@ object Remote {
         Log.w(TAG, "program did not stop in time, forcing")
         programThread?.interrupt()
         running = false; progress = null
-        appContext?.let { RemoteService.stop(it) }
         changed()
     }
 
@@ -487,9 +524,12 @@ object Remote {
                 Log.w(TAG, "program failed", t)
                 message("Stopped: ${reason(t)}")
             } finally {
+                cam?.execute {
+                    val now = driver
+                    if (now != null && bulbHeld && !handBulb) safe("close the shutter after the program") { closeBulb(now) }
+                }
                 if (programId == id) {
                     running = false; progress = null; stopRequested = false
-                    RemoteService.stop(context.applicationContext)
                     changed()
                 }
             }
@@ -537,9 +577,8 @@ object Remote {
                         status("Frame $of$br")
                         val wait = Bracket.captureTimeoutMs(base.seconds, ev)
                         val t0 = SystemClock.elapsedRealtime()
-                        val files = onCamera(wait + 30_000) { captureFrame(it, wait) }
-                        Log.i(TAG, "capture finished in ${SystemClock.elapsedRealtime() - t0} ms, ${files.size} new file(s)")
-                        fetchAsync(files)
+                        val count = onCamera(wait + 30_000) { c -> captureFrame(c, wait).also { fetchAsync(it) }.size }
+                        Log.i(TAG, "capture finished in ${SystemClock.elapsedRealtime() - t0} ms, $count new file(s)")
                     }
                 }
                 if (offsets.size > 1 && !bulb) base.restore()
@@ -590,7 +629,7 @@ object Remote {
     }
 
     private fun shootBulb(seconds: Double, label: String) {
-        onCamera { it.bulbStart() }
+        onCamera { openBulb(it) }
         val opened = SystemClock.elapsedRealtime()
         bulbOpenSince = opened
         try {
@@ -599,34 +638,40 @@ object Remote {
             }
         } finally {
             bulbOpenSince = 0
-            onCamera { it.bulbEnd() }
+            onCamera { closeBulb(it) }
         }
         status("$label · saving")
-        val files = onCamera { it.waitCaptureDone(15_000 + (seconds * 1000).toLong().coerceAtMost(60_000)) }
-        fetchAsync(files)
+        onCamera { c -> fetchAsync(c.waitCaptureDone(15_000 + (seconds * 1000).toLong().coerceAtMost(60_000))) }
     }
 
     private class Base(val d: CameraDriver) {
         private val shutter = d.settings[SettingKey.SHUTTER]
         private val ev = d.settings[SettingKey.EV]
-        private val useShutter = shutter?.canChange == true && shutter.current?.number != null
+        private val mode = d.settings[SettingKey.MODE]?.current?.label
+        private val isoAuto = d.settings[SettingKey.ISO]?.current?.let { it.number == null } ?: false
+        private val by = Bracket.method(mode, isoAuto,
+            shutterOk = shutter?.canChange == true && shutter.current?.number != null,
+            evOk = ev?.canChange == true && ev.current?.number != null)
         val seconds: Double? = shutter?.current?.number
 
         fun apply(stops: Double) {
             val shutterNow = shutter?.current?.number
             val evNow = ev?.current?.number
             when {
-                useShutter && shutterNow != null -> Bracket.nearestShutter(shutter.choices, shutterNow * 2.0.pow(stops))
-                    ?.let { c -> onCamera { it.set(SettingKey.SHUTTER, c) } }
-                ev?.canChange == true && evNow != null -> Bracket.nearestEv(ev.choices, evNow + stops)
-                    ?.let { c -> onCamera { it.set(SettingKey.EV, c) } }
-                else -> throw IOException("bracketing needs a shutter speed or exposure compensation the camera lets the phone change")
+                by == Bracket.By.SHUTTER && shutter != null && shutterNow != null ->
+                    Bracket.nearestShutter(shutter.choices, shutterNow * 2.0.pow(stops))?.let { c -> onCamera { it.set(SettingKey.SHUTTER, c) } }
+                by == Bracket.By.EV && ev != null && evNow != null ->
+                    Bracket.nearestEv(ev.choices, evNow + stops)?.let { c -> onCamera { it.set(SettingKey.EV, c) } }
+                else -> throw IOException(Bracket.unavailable(mode, isoAuto))
             }
         }
 
         fun restore() {
-            if (useShutter) shutter!!.current?.let { c -> onCamera { it.set(SettingKey.SHUTTER, c) } }
-            else ev?.current?.let { c -> if (ev.canChange) onCamera { it.set(SettingKey.EV, c) } }
+            when (by) {
+                Bracket.By.SHUTTER -> shutter?.current?.let { c -> onCamera { it.set(SettingKey.SHUTTER, c) } }
+                Bracket.By.EV -> ev?.current?.let { c -> onCamera { it.set(SettingKey.EV, c) } }
+                null -> {}
+            }
         }
     }
 }

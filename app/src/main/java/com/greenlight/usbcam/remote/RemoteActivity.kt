@@ -55,6 +55,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
     private var program = Program()
     private var shownSettings = ""
     private var askedFor: String? = null
+    private var started = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,7 +78,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
 
     private val rescan = object : Runnable {
         override fun run() {
-            Remote.device?.let { cam -> if (usb.deviceList.values.none { it.deviceName == cam.deviceName }) Remote.detached(cam) }
+            Remote.targetName?.let { name -> if (usb.deviceList.values.none { it.deviceName == name }) Remote.detached(name) }
             if (Remote.driver == null && !Remote.connecting && Remote.error == null) findCamera()
             binding.root.postDelayed(this, 2000)
         }
@@ -85,6 +86,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
 
     override fun onStart() {
         super.onStart()
+        started = true
         hideSystemBars()
         if (prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         loadTransferMode()
@@ -102,6 +104,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
 
     override fun onStop() {
         super.onStop()
+        started = false
         binding.root.removeCallbacks(rescan)
         Remote.setVisible(false)
         Remote.removeListener(this)
@@ -163,22 +166,24 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             when (intent.action) {
                 ACTION_USB_PERMISSION ->
                     if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) && device != null) {
-                        Remote.connect(this@RemoteActivity, device)
+                        if (started) Remote.connect(this@RemoteActivity, device)
                     } else {
                         showStatus("USB permission was declined.\n\nUnplug the camera and plug it back in to be asked again.")
                     }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     askedFor = null
-                    if (Remote.driver == null && !Remote.connecting) { Remote.clearError(); findCamera(); render() }
+                    if (started && Remote.driver == null && !Remote.connecting) { Remote.clearError(); findCamera(); render() }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> if (device != null) {
                     val wasOurs = Remote.device?.deviceName == device.deviceName
-                    Remote.detached(device)
+                    Remote.detached(device.deviceName)
                     Remote.clearError()
                     askedFor = null
-                    if (wasOurs) toast("Camera disconnected")
-                    findCamera()
-                    render()
+                    if (started) {
+                        if (wasOurs) toast("Camera disconnected")
+                        findCamera()
+                        render()
+                    }
                 }
             }
         }

@@ -32,6 +32,7 @@ class NikonDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, in
     }
 
     override fun capture() {
+        armCapture()
         if (info.supports(OC_InitiateCaptureRecInMedia)) {
             retryBusy { ptp.transact(OC_InitiateCaptureRecInMedia, -1, 0) }
         } else {
@@ -55,6 +56,7 @@ class NikonDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, in
     }
 
     override fun bulbStart() {
+        armCapture()
         retryBusy { ptp.transact(OC_InitiateCaptureRecInMedia, -1, 0) }
     }
 

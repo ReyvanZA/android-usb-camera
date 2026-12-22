@@ -33,6 +33,11 @@ class LeakGuardTest {
         assertTrue("wake lock acquired without a timeout in $unbounded", unbounded.isEmpty())
     }
 
+    @Test fun foregroundServiceIsOnlyStoppedFromInside() {
+        val bad = sources.filter { (_, text) -> Regex("""\bstopService\(""").containsMatchIn(text) }.keys
+        assertTrue("stopService can end a foreground service before it has called startForeground: $bad", bad.isEmpty())
+    }
+
     @Test fun everyProcessIsDestroyed() {
         val bad = pairs(Regex("""ProcessBuilder\("""), Regex("""\.destroy\(\)"""))
         assertTrue("process never destroyed in $bad", bad.isEmpty())

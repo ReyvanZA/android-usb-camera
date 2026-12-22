@@ -56,7 +56,7 @@ class PtpConnection private constructor(
             return r
         } catch (t: Throwable) {
             Log.w("UsbCam", "PTP ! %04X failed after %d ms: %s".format(op, SystemClock.elapsedRealtime() - t0, t.message))
-            if (t is IOException && t !is PtpException && op != Ptp.OC_OpenSession && !closed) {
+            if (t !is PtpException && op != Ptp.OC_OpenSession && !closed) {
                 try { recoverLink() } catch (e: Throwable) { Log.w("UsbCam", "link recovery failed", e) }
             }
             throw t
@@ -211,7 +211,9 @@ class PtpConnection private constructor(
     private fun readDataRest(start: Start, timeoutMs: Int): ByteArray {
         val total = (start.length - 12).coerceAtLeast(0)
         if (total > Int.MAX_VALUE - 64) throw IOException("file too large")
-        val out = ByteArray(total.toInt())
+        val out = try { ByteArray(total.toInt()) } catch (e: OutOfMemoryError) {
+            throw IOException("the phone doesn't have enough free memory for a ${total shr 20} MB file")
+        }
         var have = minOf(start.got - 12, out.size)
         System.arraycopy(start.first, 12, out, 0, have)
         var empty = 0

@@ -88,8 +88,10 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
         readAll()
     }
 
+    protected fun armCapture() { captureDone = false }
+
     override fun capture() {
-        captureDone = false
+        armCapture()
         retryBusy { ptp.transact(Ptp.OC_InitiateCapture, 0, 0) }
     }
 
@@ -97,14 +99,23 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
         if (!ptp.hasEvents) { Thread.sleep(1500); return emptyList() }
         val until = System.currentTimeMillis() + timeoutMs
         val found = mutableListOf<NewObject>()
+        var firstFileAt = 0L
         while (System.currentTimeMillis() < until && !ptp.closed) {
             readEvents()
             found += takePending()
             if (captureDone) break
-            if (found.isNotEmpty() && Ptp.EC_CaptureComplete !in info.events) break
+            if (found.isNotEmpty()) {
+                if (Ptp.EC_CaptureComplete !in info.events) break
+                if (firstFileAt == 0L) firstFileAt = System.currentTimeMillis()
+                else if (System.currentTimeMillis() - firstFileAt >= COMPLETE_GRACE_MS) break
+            }
             Thread.sleep(100)
         }
         Log.d(TAG, "capture done=$captureDone files=${found.size}")
         return found
+    }
+
+    private companion object {
+        const val COMPLETE_GRACE_MS = 1500L
     }
 }

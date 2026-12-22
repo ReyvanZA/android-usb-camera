@@ -1,6 +1,7 @@
 package com.greenlight.usbcam.ptp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,6 +20,34 @@ class SonyTest {
         assertEquals("ISO 800", SonyDriver.choice(SettingKey.ISO, 800).label)
         assertEquals("f/4", SonyDriver.choice(SettingKey.APERTURE, 400).label)
         assertEquals("−⅔", SonyDriver.choice(SettingKey.EV, (-700).toLong() and 0xFFFF).label)
+    }
+
+    @Test fun capturedImageIsHandedOutOnce() {
+        val slot = SonyDriver.CapturedSlot()
+        assertFalse(slot.shouldOffer(false))
+        assertTrue(slot.shouldOffer(true))
+        slot.offered()
+        assertFalse(slot.shouldOffer(true))
+        slot.downloaded()
+        assertTrue(slot.shouldOffer(true))
+        slot.offered()
+        assertFalse(slot.shouldOffer(false))
+        assertTrue(slot.shouldOffer(true))
+    }
+
+    @Test fun failedDownloadIsRetriedAFewTimesOnly() {
+        val slot = SonyDriver.CapturedSlot(maxFailures = 3)
+        repeat(2) {
+            assertTrue(slot.shouldOffer(true))
+            slot.offered()
+            slot.failed()
+        }
+        assertTrue(slot.shouldOffer(true))
+        slot.offered()
+        slot.failed()
+        assertFalse(slot.shouldOffer(true))
+        assertFalse(slot.shouldOffer(false))
+        assertTrue(slot.shouldOffer(true))
     }
 
     @Test fun modes() {

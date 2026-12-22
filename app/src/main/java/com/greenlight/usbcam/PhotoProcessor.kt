@@ -37,8 +37,9 @@ object PhotoProcessor {
         val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inMutable = true }) ?: return jpeg
         try {
             val w = bmp.width; val h = bmp.height
-            val src = IntArray(w * h); bmp.getPixels(src, 0, w, 0, 0, w, h)
-            bmp.setPixels(unsharp(src, w, h, amount), 0, w, 0, 0, w, h)
+            unsharpBands(w, h, amount, max(16, BAND_PIXELS / w),
+                read = { y, rows -> IntArray(w * rows).also { bmp.getPixels(it, 0, w, 0, y, w, rows) } },
+                write = { y, px -> bmp.setPixels(px, 0, w, 0, y, w, px.size / w) })
             val out = ByteArrayOutputStream(jpeg.size)
             bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
             return out.toByteArray()
@@ -47,9 +48,30 @@ object PhotoProcessor {
         }
     }
 
-    fun unsharp(input: IntArray, w: Int, h: Int, amount: Float): IntArray {
-        val src = input.copyOf()
-        val radius = max(1, min(w, h) / 900)
+    fun radiusFor(w: Int, h: Int) = max(1, min(w, h) / 900)
+
+    fun unsharpBands(w: Int, h: Int, amount: Float, bandRows: Int, read: (Int, Int) -> IntArray, write: (Int, IntArray) -> Unit) {
+        val radius = radiusFor(w, h)
+        val margin = 2 * radius
+        val step = max(bandRows, margin)
+        var heldAt = 0
+        var held: IntArray? = null
+        var y = 0
+        while (y < h) {
+            val rows = min(step, h - y)
+            val top = max(0, y - margin)
+            val bottom = min(h, y + rows + margin)
+            val band = unsharp(read(top, bottom - top), w, bottom - top, amount, radius, copy = false)
+            held?.let { write(heldAt, it) }
+            held = if (top == y && bottom == y + rows) band else band.copyOfRange((y - top) * w, (y - top + rows) * w)
+            heldAt = y
+            y += rows
+        }
+        held?.let { write(heldAt, it) }
+    }
+
+    fun unsharp(input: IntArray, w: Int, h: Int, amount: Float, radius: Int = radiusFor(w, h), copy: Boolean = true): IntArray {
+        val src = if (copy) input.copyOf() else input
         val blur = boxBlur(boxBlur(src, w, h, radius), w, h, radius)
         val a = (amount * 256).toInt()
         for (i in src.indices) {
@@ -61,6 +83,8 @@ object PhotoProcessor {
         }
         return src
     }
+
+    private const val BAND_PIXELS = 1 shl 20
 
     private fun clamp(v: Int) = if (v < 0) 0 else if (v > 255) 255 else v
 

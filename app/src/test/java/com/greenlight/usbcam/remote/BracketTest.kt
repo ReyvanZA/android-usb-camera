@@ -3,6 +3,7 @@ package com.greenlight.usbcam.remote
 import com.greenlight.usbcam.ptp.Choice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BracketTest {
@@ -29,6 +30,33 @@ class BracketTest {
     @Test fun evClampsToTheEnds() {
         assertEquals(4L, Bracket.nearestEv(evs, 3.0)!!.raw)
         assertEquals(1L, Bracket.nearestEv(evs, -1.1)!!.raw)
+    }
+
+    @Test fun shutterIsOnlyBracketedInManualWithAFixedIso() {
+        assertEquals(Bracket.By.SHUTTER, Bracket.method("M", isoAuto = false, shutterOk = true, evOk = true))
+        assertEquals(Bracket.By.EV, Bracket.method("M", isoAuto = true, shutterOk = true, evOk = true))
+        assertNull(Bracket.method("M", isoAuto = true, shutterOk = true, evOk = false))
+        assertNull(Bracket.method("M", isoAuto = false, shutterOk = false, evOk = true))
+    }
+
+    @Test fun otherModesUseExposureCompensation() {
+        for (mode in listOf("Tv", "S", "Av", "A", "P", "Auto")) {
+            assertEquals(mode, Bracket.By.EV, Bracket.method(mode, isoAuto = false, shutterOk = true, evOk = true))
+        }
+        assertEquals(Bracket.By.SHUTTER, Bracket.method("C1", isoAuto = false, shutterOk = true, evOk = false))
+        assertNull(Bracket.method("P", isoAuto = false, shutterOk = false, evOk = false))
+    }
+
+    @Test fun unknownModeKeepsTheOldOrder() {
+        assertEquals(Bracket.By.SHUTTER, Bracket.method(null, isoAuto = false, shutterOk = true, evOk = true))
+        assertEquals(Bracket.By.EV, Bracket.method(null, isoAuto = false, shutterOk = false, evOk = true))
+        assertNull(Bracket.method(null, isoAuto = false, shutterOk = false, evOk = false))
+    }
+
+    @Test fun explainsWhyBracketingIsUnavailable() {
+        assertTrue(Bracket.unavailable("M", true).contains("fixed ISO"))
+        assertTrue(Bracket.unavailable("M", false).contains("Bulb"))
+        assertTrue(Bracket.unavailable("P", false).contains("exposure compensation"))
     }
 
     @Test fun timeoutCoversTheLongestBracketedExposure() {

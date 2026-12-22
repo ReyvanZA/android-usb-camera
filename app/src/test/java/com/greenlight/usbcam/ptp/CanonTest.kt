@@ -9,6 +9,13 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CanonTest {
+    @Test fun liveViewOffRestoresWhatTheCameraHadBefore() {
+        assertEquals(0L, CanonDriver.evfRestore(0))
+        assertEquals(1L, CanonDriver.evfRestore(1))
+        assertEquals(1L, CanonDriver.evfRestore(2))
+        assertEquals(1L, CanonDriver.evfRestore(3))
+    }
+
     private fun events(block: ByteBuffer.() -> Unit): ByteArray {
         val b = ByteBuffer.allocate(4096).order(ByteOrder.LITTLE_ENDIAN)
         b.block()

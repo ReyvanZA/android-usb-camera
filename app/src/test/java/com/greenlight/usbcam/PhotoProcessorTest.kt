@@ -39,6 +39,34 @@ class PhotoProcessorTest {
         assertArrayEquals(copy, src)
     }
 
+    @Test fun bandsGiveTheSameResultAsTheWholeImage() {
+        val bw = 37; val bh = 2000
+        val rnd = java.util.Random(7)
+        val src = IntArray(bw * bh) { (0xFF shl 24) or rnd.nextInt(0x1000000) }
+        val whole = PhotoProcessor.unsharp(src, bw, bh, 1.2f)
+        for (rows in listOf(1, 3, 16, 64, 333, 5000)) {
+            val image = src.copyOf()
+            var peak = 0
+            PhotoProcessor.unsharpBands(bw, bh, 1.2f, rows,
+                read = { y, n -> peak = maxOf(peak, n); image.copyOfRange(y * bw, (y + n) * bw) },
+                write = { y, px -> System.arraycopy(px, 0, image, y * bw, px.size) })
+            assertArrayEquals("band of $rows rows", whole, image)
+            if (rows < bh) assertTrue(peak < bh)
+        }
+    }
+
+    @Test fun bandsHandleAWideBlurRadius() {
+        val bw = 1900; val bh = 1900
+        assertEquals(2, PhotoProcessor.radiusFor(bw, bh))
+        val src = IntArray(bw * bh) { val v = (it % bw * 7 + it / bw * 13) and 255; rgb(v) }
+        val whole = PhotoProcessor.unsharp(src, bw, bh, 0.8f)
+        val image = src.copyOf()
+        PhotoProcessor.unsharpBands(bw, bh, 0.8f, 100,
+            read = { y, n -> image.copyOfRange(y * bw, (y + n) * bw) },
+            write = { y, px -> System.arraycopy(px, 0, image, y * bw, px.size) })
+        assertArrayEquals(whole, image)
+    }
+
     @Test fun sharpnessScoreRanksDetailAboveBlur() {
         val sharp = PhotoProcessor.laplacianVariance(PhotoProcessor.grey(checker()), w, h)
         val soft = PhotoProcessor.laplacianVariance(PhotoProcessor.grey(PhotoProcessor.boxBlur(checker(), w, h, 1)), w, h)

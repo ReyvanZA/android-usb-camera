@@ -2,7 +2,6 @@ package com.greenlight.usbcam
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
@@ -10,6 +9,8 @@ import android.hardware.usb.UsbDevice
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -46,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
 
     private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
     private fun background(task: () -> Unit) {
         try { worker.execute(task) } catch (e: RejectedExecutionException) { Log.w(TAG, "screen closed, skipped background task", e) }
@@ -142,7 +144,7 @@ class MainActivity : AppCompatActivity() {
             releaseAfterRecording = true
             cameraHelper?.stopRecording()
 
-            binding.root.postDelayed({ if (releaseAfterRecording) releaseCamera() }, 8000)
+            main.postDelayed({ if (releaseAfterRecording) releaseCamera() }, 8000)
         } else {
             releaseCamera()
         }
@@ -150,7 +152,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        releaseCamera()
+        if (!releaseAfterRecording) releaseCamera()
         worker.shutdown()
     }
 
@@ -424,10 +426,9 @@ class MainActivity : AppCompatActivity() {
             .setAudioBitRate(if (prefs.audioChannels == 2) 192_000 else 128_000)
 
         val rotation = prefs.rotation
-        val finalValues = MediaFiles.videoValues()
-        val recordValues = if (rotation == 0) finalValues else ContentValues(finalValues).apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, finalValues.getAsString(MediaStore.MediaColumns.DISPLAY_NAME).replace(".mp4", "_unrotated.mp4"))
-        }
+        val stamp = MediaFiles.stamp()
+        val finalValues = MediaFiles.videoValues(stamp)
+        val recordValues = if (rotation == 0) finalValues else MediaFiles.videoValues(stamp, "_unrotated")
         val options = VideoCapture.OutputFileOptions.Builder(contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, recordValues).build()
 
         binding.record.isEnabled = false
@@ -444,13 +445,14 @@ class MainActivity : AppCompatActivity() {
                 val saved = results.savedUri
                 if (rotation == 0 || saved == null) { runOnUiThread { onVideoFinished(null) }; return }
                 runOnUiThread { setBusy(true) }
-                background {
-                    val ok = Rotation.tagVideo(contentResolver, saved, rotation, finalValues)
+                val resolver = applicationContext.contentResolver
+                Thread({
+                    val ok = Rotation.tagVideo(resolver, saved, rotation, finalValues)
                     runOnUiThread {
                         setBusy(false)
                         onVideoFinished(if (ok) null else "Video saved, but without the rotation (it will play unrotated).")
                     }
-                }
+                }, "rotate-video").start()
             }
 
             override fun onError(code: Int, message: String, cause: Throwable?) = runOnUiThread {
