@@ -14,6 +14,7 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
     override val mustDownload = true
 
     private val descs = mutableMapOf<Int, PropDesc>()
+    private val captured = CapturedSlot()
 
     private val codes = linkedMapOf(
         SettingKey.MODE to Ptp.DPC_ExposureProgramMode,
@@ -59,8 +60,9 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
     override fun poll(): List<NewObject> {
         readAll()
         val waiting = descs[DPC_ObjectInMemory]?.current ?: 0
-        if (waiting and 0x8000 == 0L) return emptyList()
+        if (!captured.shouldOffer(waiting and 0x8000 != 0L)) return emptyList()
         val oi = objectInfo(HANDLE_CAPTURED) ?: return emptyList()
+        captured.offered()
         return listOf(NewObject(HANDLE_CAPTURED, oi.filename, oi.isJpeg))
     }
 
@@ -106,22 +108,41 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
         ptp.transact(OC_SetControlDeviceB, code, dataOut = PropDesc.encode(Ptp.DT_UINT16, value.toLong()))
     }
 
-    override fun capture() {
-        button(CTL_HalfPress, 2)
-        Thread.sleep(150)
-        button(CTL_FullPress, 2)
-        Thread.sleep(200)
-        button(CTL_FullPress, 1)
-        button(CTL_HalfPress, 1)
+    private fun press(holdMs: Long, settleMs: Long) {
+        try {
+            button(CTL_HalfPress, 2)
+            Thread.sleep(holdMs)
+            button(CTL_FullPress, 2)
+            Thread.sleep(settleMs)
+        } catch (t: Throwable) {
+            safe { release() }
+            throw t
+        }
     }
 
-    override fun bulbStart() { button(CTL_HalfPress, 2); Thread.sleep(100); button(CTL_FullPress, 2) }
-    override fun bulbEnd() { button(CTL_FullPress, 1); button(CTL_HalfPress, 1) }
+    private fun release() {
+        var failure: Throwable? = null
+        for (code in listOf(CTL_FullPress, CTL_HalfPress)) {
+            try { button(code, 1) } catch (t: Throwable) { failure = failure ?: t }
+        }
+        failure?.let { throw it }
+    }
+
+    override fun capture() {
+        press(150, 200)
+        release()
+    }
+
+    override fun bulbStart() = press(100, 0)
+    override fun bulbEnd() = release()
 
     override fun autofocus() {
-        button(CTL_HalfPress, 2)
-        Thread.sleep(1200)
-        button(CTL_HalfPress, 1)
+        try {
+            button(CTL_HalfPress, 2)
+            Thread.sleep(1200)
+        } finally {
+            button(CTL_HalfPress, 1)
+        }
     }
 
     override fun focusDrive(steps: Int) {
@@ -141,7 +162,32 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
         return extractJpeg(r.data)
     }
 
-    override fun download(handle: Int): ByteArray = ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000).data
+    override fun download(handle: Int): ByteArray {
+        try {
+            val data = ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000).data
+            if (handle == HANDLE_CAPTURED) captured.downloaded()
+            return data
+        } catch (t: Throwable) {
+            if (handle == HANDLE_CAPTURED) captured.failed()
+            throw t
+        }
+    }
+
+    class CapturedSlot(private val maxFailures: Int = 3) {
+        private var offered = false
+        private var failures = 0
+
+        fun shouldOffer(inMemory: Boolean): Boolean {
+            if (!inMemory) { offered = false; failures = 0 }
+            return inMemory && !offered
+        }
+
+        fun offered() { offered = true }
+
+        fun downloaded() { offered = false; failures = 0 }
+
+        fun failed() { if (++failures < maxFailures) offered = false }
+    }
 
     companion object {
         const val OC_SDIOConnect = 0x9201

@@ -22,6 +22,7 @@ import com.greenlight.usbcam.TAG
 class RemoteService : Service(), Remote.Listener {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wakeLockAt = 0L
+    private var foreground = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,25 +34,36 @@ class RemoteService : Service(), Remote.Listener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { Remote.stopProgram(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {
+            Remote.stopProgram()
+            if (!Remote.running && !foreground) stopSelf(startId)
+            return START_NOT_STICKY
+        }
         try {
             ServiceCompat.startForeground(this, ID, notification(),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0)
         } catch (t: Throwable) {
             Log.w(TAG, "foreground service refused", t)
         }
+        foreground = true
         if (wakeLock == null) {
             wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UsbCam:remote").apply { setReferenceCounted(false) }
         }
         keepAwake()
+        if (!Remote.running) finish()
         return START_NOT_STICKY
     }
 
     override fun onStateChanged() {
-        if (!Remote.running) return
+        if (!Remote.running) { if (foreground) finish(); return }
         keepAwake()
         getSystemService(NotificationManager::class.java).notify(ID, notification())
+    }
+
+    private fun finish() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun keepAwake() {
@@ -81,7 +93,7 @@ class RemoteService : Service(), Remote.Listener {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Remote.disconnect()
-        stopSelf()
+        if (foreground) stopSelf()
         super.onTaskRemoved(rootIntent)
     }
 
@@ -90,6 +102,7 @@ class RemoteService : Service(), Remote.Listener {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         wakeLockAt = 0L
+        foreground = false
         super.onDestroy()
     }
 
@@ -102,7 +115,5 @@ class RemoteService : Service(), Remote.Listener {
             try { ContextCompat.startForegroundService(context, Intent(context, RemoteService::class.java)) }
             catch (t: Throwable) { Log.w(TAG, "couldn't start remote service", t) }
         }
-
-        fun stop(context: Context) { context.stopService(Intent(context, RemoteService::class.java)) }
     }
 }

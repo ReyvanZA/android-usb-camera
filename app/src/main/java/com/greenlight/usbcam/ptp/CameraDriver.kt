@@ -14,13 +14,15 @@ data class Setting(val key: SettingKey, val current: Choice?, val choices: List<
 
 data class NewObject(val handle: Int, val name: String? = null, val jpeg: Boolean? = null)
 
+fun settingsMap(): MutableMap<SettingKey, Setting> = java.util.concurrent.ConcurrentSkipListMap()
+
 abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
     abstract val family: String
     val model get() = info.model.ifBlank { ptp.device.productName ?: "Camera" }
 
-    val settings = linkedMapOf<SettingKey, Setting>()
-    var battery: String? = null; protected set
-    var shotsLeft: Int? = null; protected set
+    val settings: MutableMap<SettingKey, Setting> = settingsMap()
+    @Volatile var battery: String? = null; protected set
+    @Volatile var shotsLeft: Int? = null; protected set
 
     open val canLiveView = false
     open val canFocus = false

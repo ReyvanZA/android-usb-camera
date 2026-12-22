@@ -81,9 +81,18 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
         readEvents()
     }
 
+    private fun press() {
+        try {
+            retryBusy { ptp.transact(OC_RemoteReleaseOn, 3, 0) }
+        } catch (t: Throwable) {
+            safe { ptp.transact(OC_RemoteReleaseOff, 3, check = false) }
+            throw t
+        }
+    }
+
     override fun capture() {
         if (info.supports(OC_RemoteReleaseOn)) {
-            retryBusy { ptp.transact(OC_RemoteReleaseOn, 3, 0) }
+            press()
             retryBusy { ptp.transact(OC_RemoteReleaseOff, 3) }
         } else {
             retryBusy { ptp.transact(OC_RemoteRelease) }
@@ -91,7 +100,7 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
     }
 
     override fun bulbStart() {
-        if (info.supports(OC_RemoteReleaseOn)) retryBusy { ptp.transact(OC_RemoteReleaseOn, 3, 0) }
+        if (info.supports(OC_RemoteReleaseOn)) press()
         else retryBusy { ptp.transact(OC_BulbStart) }
     }
 
@@ -111,7 +120,7 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
     override fun liveViewStop() {
         val before = evfBefore ?: return
         evfBefore = null
-        setProp(DPC_EVFOutputDevice, if (before and 2L != 0L || before == 0L) 1 else before)
+        setProp(DPC_EVFOutputDevice, evfRestore(before))
     }
 
     override fun liveViewFrame(): ByteArray? {
@@ -177,6 +186,7 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
         const val DPC_EVFOutputDevice = 0xD1B0
         const val DPC_EVFMode = 0xD1B1
         const val DPC_EVFRecordStatus = 0xD1B8
+        const val EVF_PC = 2L
 
         private val WB = mapOf(0 to "Auto", 1 to "Daylight", 2 to "Cloudy", 3 to "Tungsten", 4 to "Fluorescent",
             5 to "Flash", 6 to "Custom", 8 to "Shade", 9 to "Colour temp.", 10 to "PC-1", 11 to "PC-2", 12 to "PC-3",
@@ -187,6 +197,9 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
             13 to "Landscape", 14 to "Close-up", 15 to "Flash off", 16 to "C2", 17 to "C3", 19 to "CA",
             20 to "Movie", 22 to "A+", 25 to "SCN", 55 to "Fv")
         private val FOCUS = mapOf(0 to "One-shot", 1 to "AI Servo", 2 to "AI Focus", 3 to "MF")
+
+        fun evfRestore(before: Long): Long =
+            if (before and EVF_PC == 0L) before else (before and EVF_PC.inv()).takeIf { it != 0L } ?: 1L
 
         fun stops(v: Int): Double {
             val whole = Math.floorDiv(v, 8)

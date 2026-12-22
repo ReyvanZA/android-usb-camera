@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.8.17)
+# USB Cam: feature summary (v0.8.18)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -11,13 +11,15 @@ USB host API (works without the phone maker's external-camera support).
 - If a mode fails to open, falls back to the camera's default and says so.
 
 ## Photos
-- Full-resolution JPEG to Pictures/USB Cam. Quality setting.
-- Anti-blur: best of 1/3/5 shots by sharpness (default 3). Optional sharpening (unsharp mask).
+- Full-resolution JPEG to Pictures/USB Cam (also on Android 8 and 9, where the app sets the file path itself). Quality setting.
+- Anti-blur: best of 1/3/5 shots by sharpness (default 3). Optional sharpening (unsharp mask), done in
+  bands of rows so high-resolution cameras don't run the phone out of memory.
 
 ## Video
 - MP4 (H.264) to Movies/USB Cam, with timer. Bitrate auto or fixed. Optional mic audio (off by default).
 - If the encoder can't handle the current resolution, offers the largest one it can and records.
-- Leaving the app mid-recording finishes saving the file before the camera is released.
+- Leaving the app mid-recording finishes saving the file before the camera is released, also when the
+  screen is closed with Back; the rotation step for a rotated video still runs.
 
 ## Viewing
 - Full-screen preview behind system bars and notch; bars hidden (swipe to show).
@@ -53,14 +55,15 @@ USB host API (works without the phone maker's external-camera support).
 - Flash button (lightning icon between log and settings, top right): shows only if the camera reports a flash mode; tap to pick Auto / Off / Fill / Red-eye / slow or rear sync as the camera offers them.
 - Focus: AF button, near/far lens steps (fine; long-press = medium; double arrow = coarse).
 - Movie record start/stop.
+- Leaving or losing the camera: an open bulb exposure and a running movie are ended before the session is closed.
 - Shooting program (button right of the shutter), like a timer remote:
   delay, number of frames (0 = until stopped), interval, timed bulb exposure, exposure bracketing
-  (3–9 shots, ⅓–3 EV, by shutter speed or else exposure compensation), focus stacking (lens steps
+  (3–9 shots, ⅓–3 EV; by shutter speed in M with a fixed ISO, by exposure compensation in the other modes), focus stacking (lens steps
   between frames). Presets: Single, Self-timer, Time-lapse, HDR 5, Star trails, Focus stack.
 - With the camera on Bulb and a single-shot program, the shutter button opens and closes the shutter (lock).
 - Programs keep running with the screen off (foreground service + wake lock, notification with Stop). The wake lock is held for 2 h and renewed every hour while a program runs, so time-lapses longer than a day keep going.
 - Focus failures (Nikon "out of focus"): retried once, then by choice in the menu: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.
-- Last shot thumbnail; "Transfer photos to phone" setting (menu on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam). Sony PC Remote files are
+- Last shot thumbnail; "Transfer photos to phone" setting (menu on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam; movie clips and files too large for the phone's memory stay on the card). Sony PC Remote files are
   always downloaded (JPEG to Pictures/USB Cam, RAW to Download/USB Cam).
 - "About this camera" in the menu lists model, protocol and what it supports.
 
