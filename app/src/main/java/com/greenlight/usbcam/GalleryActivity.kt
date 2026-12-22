@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
@@ -52,6 +53,7 @@ class GalleryActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
     private fun load() {
+        if (io.isShutdown) return
         io.execute {
             val list = Gallery.all(this)
             runOnUiThread {
@@ -75,7 +77,9 @@ class GalleryActivity : AppCompatActivity() {
         val send = Intent(Intent.ACTION_SEND).setType(item.mime)
             .putExtra(Intent.EXTRA_STREAM, item.uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(send, "Share"))
+        try { startActivity(Intent.createChooser(send, "Share")) } catch (e: Exception) {
+            Toast.makeText(this, "No app found to share this", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun confirmDelete(item: Gallery.Item) {
@@ -85,9 +89,12 @@ class GalleryActivity : AppCompatActivity() {
                 try {
                     contentResolver.delete(item.uri, null, null)
                 } catch (e: SecurityException) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
-                        startIntentSenderForResult(e.userAction.actionIntent.intentSender, 1, null, 0, 0, 0)
-                    } else Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()
+                    val asked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException &&
+                        runCatching { startIntentSenderForResult(e.userAction.actionIntent.intentSender, 1, null, 0, 0, 0) }.isSuccess
+                    if (!asked) Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Log.w(TAG, "delete failed", e)
+                    Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()
                 }
                 load()
             }
@@ -127,6 +134,7 @@ class GalleryActivity : AppCompatActivity() {
             val cached = cache.get(key)
             if (cached != null) { h.thumb.setImageBitmap(cached); return }
             h.thumb.setImageDrawable(null)
+            if (io.isShutdown) return
             io.execute {
                 val bmp = Gallery.thumbnail(this@GalleryActivity, item) ?: return@execute
                 cache.put(key, bmp)

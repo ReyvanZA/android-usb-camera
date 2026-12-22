@@ -27,8 +27,10 @@ import com.greenlight.usbcam.ptp.SettingKey
 import java.io.IOException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.pow
 
 object Remote {
@@ -40,8 +42,9 @@ object Remote {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var cam: ScheduledExecutorService? = null
-    private var appContext: Context? = null
+    private val lock = Any()
+    @Volatile private var cam: ScheduledExecutorService? = null
+    @Volatile private var appContext: Context? = null
     private val listeners = mutableSetOf<Listener>()
 
     @Volatile var driver: CameraDriver? = null; private set
@@ -81,46 +84,67 @@ object Remote {
     private fun changed() = main.post { listeners.toList().forEach { it.onStateChanged() } }
     private fun message(text: String) = main.post { listeners.toList().forEach { it.onMessage(text) } }
 
+    private fun post(exec: ScheduledExecutorService?, task: () -> Unit): Boolean {
+        exec ?: return false
+        return try { exec.execute(task); true } catch (e: RejectedExecutionException) {
+            Log.w(TAG, "camera thread already closed, task skipped")
+            false
+        }
+    }
+
     fun connect(context: Context, device: UsbDevice) {
-        if (driver?.ptp?.device?.deviceName == device.deviceName || connecting) return
-        disconnect()
-        appContext = context.applicationContext
-        pendingName = device.deviceName
-        connecting = true; error = null; changed()
-        val exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "ptp").apply { priority = Thread.MAX_PRIORITY - 1 } }
-        cam = exec
-        exec.execute {
+        val app = context.applicationContext
+        val exec: ScheduledExecutorService
+        synchronized(lock) {
+            if (driver?.ptp?.device?.deviceName == device.deviceName || connecting) return
+            disconnect()
+            appContext = app.applicationContext
+            pendingName = device.deviceName
+            connecting = true; error = null
+            exec = Executors.newSingleThreadScheduledExecutor { Thread(it, "ptp").apply { priority = Thread.MAX_PRIORITY - 1 } }
+            cam = exec
+        }
+        changed()
+        post(exec) {
             try {
                 closing?.let { if (it.await(8, TimeUnit.SECONDS)) Thread.sleep(300) else Log.w(TAG, "previous session did not close in time") }
-                val usb = context.getSystemService(Context.USB_SERVICE) as UsbManager
+                val usb = app.getSystemService(Context.USB_SERVICE) as UsbManager
                 link.ok()
-                val ptp = openWithRetry(usb, device, exec) ?: return@execute
+                val ptp = openWithRetry(usb, device, exec) ?: return@post
                 try {
                     val info = DeviceInfo(ptp.transact(Ptp.OC_GetDeviceInfo).data)
                     Log.i(TAG, "PTP camera ${info.manufacturer} ${info.model} ${info.version} ext=${info.vendorExtensionId} " +
                         "ops=${info.operations.sorted().joinToString { "%04X".format(it) }}")
                     val d = CameraDriver.create(ptp, info)
                     d.start()
-                    if (cam !== exec) {
+                    val published = synchronized(lock) {
+                        if (cam === exec) { driver = d; connecting = false }
+                        cam === exec
+                    }
+                    if (!published) {
                         safe("stop abandoned driver") { d.stop() }
                         safe("close abandoned session") { ptp.transact(Ptp.OC_CloseSession, check = false, timeoutMs = 2000) }
                         ptp.close()
-                        return@execute
+                        return@post
                     }
-                    driver = d
                     Log.i(TAG, "driver ${d.family}: ${d.settings.values.joinToString { "${it.key}=${it.current?.label}(${it.choices.size})" }}")
-                } catch (t: Throwable) { ptp.close(); throw t }
-                connecting = false
+                } catch (t: Throwable) {
+                    if (!ptp.closed) safe("close the session after a failed start") { ptp.transact(Ptp.OC_CloseSession, check = false, timeoutMs = 2000) }
+                    ptp.close()
+                    throw t
+                }
                 changed()
                 exec.scheduleWithFixedDelay(::pollOnce, 700, 700, TimeUnit.MILLISECONDS)
                 if (liveViewWanted) startLiveView()
             } catch (t: Throwable) {
                 Log.e(TAG, "PTP connect failed", t)
-                if (cam !== exec) return@execute
-                cam = null
+                synchronized(lock) {
+                    if (cam !== exec) return@post
+                    cam = null
+                    connecting = false
+                    error = "Couldn't talk to the camera (${t.message}).\n\nSwitch the camera off, wait 5 seconds and switch it on again (cameras like the D70s sometimes need this after an interrupted connection), check its USB setting is PTP, then plug it in again."
+                }
                 exec.shutdown()
-                connecting = false
-                error = "Couldn't talk to the camera (${t.message}).\n\nSwitch the camera off, wait 5 seconds and switch it on again (cameras like the D70s sometimes need this after an interrupted connection), check its USB setting is PTP, then plug it in again."
                 changed()
             }
         }
@@ -158,17 +182,23 @@ object Remote {
 
     fun disconnect() {
         stopProgram()
-        handBulb = false; bulbClosing = false; progress = null; connecting = false; pendingName = null
-        lastPreview = null
-        val exec = cam ?: return
-        cam = null
-        val d = driver
-        driver = null
-        val movie = movieOn
-        liveViewOn = false; movieOn = false; bulbOpenSince = 0
+        val exec: ScheduledExecutorService
+        val d: CameraDriver?
+        val movie: Boolean
         val latch = java.util.concurrent.CountDownLatch(1)
-        closing = latch
-        exec.execute {
+        synchronized(lock) {
+            handBulb = false; bulbClosing = false; progress = null; connecting = false; pendingName = null
+            lastPreview = null
+            exec = cam ?: return
+            cam = null
+            d = driver
+            driver = null
+            movie = movieOn
+            liveViewOn = false; movieOn = false; bulbOpenSince = 0
+            closing = latch
+        }
+        pendingFrame.set(null)
+        val queued = post(exec) {
             try {
                 if (d != null) {
                     if (bulbHeld) safe("close the shutter before disconnecting") { d.bulbEnd() }
@@ -182,6 +212,7 @@ object Remote {
                 latch.countDown()
             }
         }
+        if (!queued) latch.countDown()
         exec.shutdown()
         changed()
     }
@@ -196,17 +227,35 @@ object Remote {
         }
         if (d.ptp.device.deviceName != deviceName) return
         stopRequested = true
-        d.ptp.close()
+        d.ptp.abandon()
         disconnect()
         error = null
     }
 
     fun setVisible(v: Boolean) { visible = v; if (v && liveViewWanted && !liveViewOn) startLiveView() }
 
+    private fun releaseIfUnused() {
+        if (visible || busy || driver == null) return
+        Log.i(TAG, "nothing left to do and the remote screen is closed, disconnecting")
+        disconnect()
+    }
+
+    private fun keepAlive() {
+        val context = appContext ?: return
+        val target = device ?: return
+        val usb = context.getSystemService(Context.USB_SERVICE) as UsbManager
+        if (usb.hasPermission(target)) RemoteService.start(context)
+    }
+
+    fun stopAll() {
+        if (running) stopProgram()
+        if (handBulb && !bulbClosing) toggleHandBulb()
+        if (movieOn) toggleMovie()
+    }
+
     fun run(what: String, block: (CameraDriver) -> Unit) {
-        val exec = cam ?: return
-        exec.execute {
-            val d = driver ?: return@execute
+        post(cam) {
+            val d = driver ?: return@post
             try { block(d) } catch (t: Throwable) {
                 Log.w(TAG, "$what failed", t)
                 message("$what didn't work: ${reason(t)}")
@@ -217,7 +266,11 @@ object Remote {
 
     private fun <T> onCamera(timeoutMs: Long = 120_000, block: (CameraDriver) -> T): T {
         val exec = cam ?: throw IOException("camera disconnected")
-        val f = exec.submit(Callable { block(driver ?: throw IOException("camera disconnected")) })
+        val f = try {
+            exec.submit(Callable { block(driver ?: throw IOException("camera disconnected")) })
+        } catch (e: RejectedExecutionException) {
+            throw IOException("camera disconnected")
+        }
         return try {
             f.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (e: java.util.concurrent.ExecutionException) {
@@ -351,16 +404,16 @@ object Remote {
 
     private fun startLiveView() {
         val exec = cam ?: return
-        exec.execute {
-            val d = driver ?: return@execute
-            if (liveViewOn || !d.canLiveView) return@execute
+        post(exec) {
+            val d = driver ?: return@post
+            if (liveViewOn || !d.canLiveView) return@post
             try {
                 d.liveViewStart()
                 liveViewOn = true
                 liveStartedAt = SystemClock.elapsedRealtime()
                 liveFrames = 0
                 changed()
-                exec.execute { frameLoop(exec) }
+                post(exec) { frameLoop(exec) }
             } catch (t: Throwable) {
                 Log.w(TAG, "live view start", t)
                 liveViewWanted = false
@@ -368,6 +421,12 @@ object Remote {
                 changed()
             }
         }
+    }
+
+    private val pendingFrame = AtomicReference<Bitmap?>()
+    private val deliverFrame = Runnable {
+        val frame = pendingFrame.getAndSet(null)
+        if (frame != null) listeners.toList().forEach { it.onFrame(frame) }
     }
 
     private var frameTimes = ArrayDeque<Long>()
@@ -392,7 +451,7 @@ object Remote {
         val d = driver ?: return
         if (!visible) {
             if (liveFrames == 0) liveStartedAt = SystemClock.elapsedRealtime()
-            exec.schedule({ frameLoop(exec) }, 300, TimeUnit.MILLISECONDS)
+            try { exec.schedule({ frameLoop(exec) }, 300, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
             return
         }
         var delay = 15L
@@ -406,7 +465,7 @@ object Remote {
                 frameTimes.addLast(now)
                 while (frameTimes.size > 1 && now - frameTimes.first() > 2000) frameTimes.removeFirst()
                 liveViewFps = if (frameTimes.size > 1) (frameTimes.size - 1) * 1000f / (now - frameTimes.first()) else 0f
-                main.post { listeners.toList().forEach { it.onFrame(bmp) } }
+                if (pendingFrame.getAndSet(bmp) == null) main.post(deliverFrame)
             } else {
                 delay = 100
                 if (jpeg != null && liveFrames == 0 && misses == 0)
@@ -419,7 +478,7 @@ object Remote {
             if (d.ptp.closed) return
             delay = 500
         }
-        exec.schedule({ frameLoop(exec) }, delay, TimeUnit.MILLISECONDS)
+        try { exec.schedule({ frameLoop(exec) }, delay, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
     }
 
     fun set(key: SettingKey, choice: Choice) = run(key.title) { it.set(key, choice) }
@@ -433,19 +492,22 @@ object Remote {
             } catch (t: Throwable) {
                 if (!(t is PtpException && t.code == Ptp.RC_DeviceBusy)) movieOn = false
                 throw t
+            } finally {
+                releaseIfUnused()
             }
         } else {
-            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; liveStartedAt = SystemClock.elapsedRealtime(); liveFrames = 0; cam?.let { e -> e.execute { frameLoop(e) } } }
+            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; liveStartedAt = SystemClock.elapsedRealtime(); liveFrames = 0; cam?.let { e -> post(e) { frameLoop(e) } } }
             it.movieStart(); movieOn = true
+            keepAlive()
         }
     }
 
-    fun shutter(context: Context, program: Program) {
+    fun shutter(program: Program) {
         if (running) { stopProgram(); return }
         val d = driver ?: return
         val bulbSet = d.settings[SettingKey.SHUTTER]?.current?.isBulb == true
         if (program.isSingle && bulbSet && d.canBulb) { toggleHandBulb(); return }
-        startProgram(context, program)
+        startProgram(program)
     }
 
     @Volatile private var handBulb = false
@@ -464,6 +526,7 @@ object Remote {
                 try {
                     openBulb(it)
                     bulbOpenSince = SystemClock.elapsedRealtime()
+                    keepAlive()
                 } catch (t: Throwable) {
                     handBulb = false
                     progress = null
@@ -482,6 +545,7 @@ object Remote {
                     try { handleNewFiles(it, it.waitCaptureDone(15_000)) } finally { progress = null }
                 } finally {
                     bulbClosing = false
+                    releaseIfUnused()
                 }
             }
         }
@@ -516,8 +580,8 @@ object Remote {
 
     private fun fetchAsync(files: List<NewObject>) {
         if (files.isEmpty()) return
-        cam?.execute {
-            val d = driver ?: return@execute
+        post(cam) {
+            val d = driver ?: return@post
             fetching = true; changed()
             try {
                 val t0 = SystemClock.elapsedRealtime()
@@ -532,12 +596,12 @@ object Remote {
         }
     }
 
-    private fun startProgram(context: Context, p: Program) {
+    private fun startProgram(p: Program) {
         val d = driver ?: return
         running = true; stopRequested = false
         val id = ++programId
         progress = "Starting…"; changed()
-        if (p.isLong) RemoteService.start(context.applicationContext)
+        if (p.isLong) keepAlive()
         programThread = Thread({
             try {
                 runProgram(d, p)
@@ -548,7 +612,7 @@ object Remote {
                 Log.w(TAG, "program failed", t)
                 message("Stopped: ${reason(t)}")
             } finally {
-                cam?.execute {
+                post(cam) {
                     val now = driver
                     if (now != null && bulbHeld && !handBulb) safe("close the shutter after the program") { closeBulb(now) }
                 }
@@ -556,6 +620,7 @@ object Remote {
                     running = false; progress = null; stopRequested = false
                     changed()
                 }
+                post(cam) { releaseIfUnused() }
             }
         }, "remote-program").also { it.start() }
     }

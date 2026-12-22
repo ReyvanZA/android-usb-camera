@@ -89,4 +89,20 @@ class SonyTest {
     @Test fun syntheticWholeSecondsUseTenths() {
         assertEquals("30\"", SonyDriver.choice(SettingKey.SHUTTER, (300L shl 16) or 10).label)
     }
+
+    private fun liveData(offset: Int, length: Int, payload: ByteArray): ByteArray =
+        java.nio.ByteBuffer.allocate(16 + payload.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putInt(offset).putInt(length).putLong(0).put(payload).array()
+
+    @Test fun liveViewPictureIsCutFromItsOffsetAndLength() {
+        val picture = byteArrayOf(9, 8, 7, 6)
+        assertTrue(picture.contentEquals(SonyDriver.liveJpeg(liveData(16, 4, picture))))
+    }
+
+    @Test fun liveViewWithAnImpossibleLengthIsIgnored() {
+        assertEquals(null, SonyDriver.liveJpeg(liveData(16, 0x7FFFFFF8, ByteArray(8))))
+        assertEquals(null, SonyDriver.liveJpeg(liveData(0x7FFFFFF0, 0x7FFFFFF0, ByteArray(8))))
+        assertEquals(null, SonyDriver.liveJpeg(liveData(-4, 8, ByteArray(8))))
+        assertEquals(null, SonyDriver.liveJpeg(ByteArray(5)))
+    }
 }

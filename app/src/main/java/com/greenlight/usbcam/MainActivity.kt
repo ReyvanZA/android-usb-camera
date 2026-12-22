@@ -266,8 +266,8 @@ class MainActivity : AppCompatActivity() {
             binding.status.visibility = View.GONE
             setControlsEnabled(true)
 
-            controls = CameraControls(helper.uvcControl, prefs.sp, Prefs.deviceId(device)).also { c ->
-                background { c.restoreSaved() }
+            controls = helper.uvcControl?.let { control ->
+                CameraControls(control, prefs.sp, Prefs.deviceId(device)).also { c -> background { c.restoreSaved() } }
             }
             zoom = prefs.zoom; panX = prefs.panX; panY = prefs.panY
             setZoom(zoom)
@@ -330,7 +330,7 @@ class MainActivity : AppCompatActivity() {
         fun save() = background {
             try {
                 val best = if (frames.size == 1) frames[0] else frames.maxBy(PhotoProcessor::sharpnessScore)
-                val jpeg = if (sharpen > 0f) PhotoProcessor.sharpen(best, sharpen, quality) else best
+                val jpeg = if (sharpen > 0f) sharpened(best, sharpen, quality) else best
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaFiles.photoValues())
                     ?: error("the gallery refused to create a new file")
                 try {
@@ -366,6 +366,14 @@ class MainActivity : AppCompatActivity() {
             })
         }
         shoot()
+    }
+
+    private fun sharpened(jpeg: ByteArray, amount: Float, quality: Int): ByteArray = try {
+        PhotoProcessor.sharpen(jpeg, amount, quality)
+    } catch (t: Throwable) {
+        Log.w(TAG, "sharpening failed, saving the photo as the camera delivered it", t)
+        toast("Not enough memory for extra sharpening, so the photo was saved without it.", long = true)
+        jpeg
     }
 
     private fun flash() {

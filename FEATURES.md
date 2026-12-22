@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.9.1)
+# USB Cam: feature summary (v0.9.2)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -67,6 +67,8 @@ USB host API (works without the phone maker's external-camera support).
 - Nikon Auto ISO: the camera's separate Auto ISO switch is read and shown as its own setting (On/Off, changeable where the camera allows), and the ISO button shows "(Auto)" while it is on. Bracketing in M then uses exposure compensation, because the camera would cancel a shutter change.
 - With the camera on Bulb and a single-shot program, the shutter button opens and closes the shutter (lock).
 - Programs keep running with the screen off (foreground service + wake lock, notification with Stop). The wake lock is held for 2 h and renewed every hour while a program runs, so time-lapses longer than a day keep going.
+- Since 0.9.2 the same service also covers a hand-held bulb exposure and a movie recording, and its Stop button ends whichever is running. The notification is updated at most once a second.
+- Since 0.9.2 the camera session is closed as soon as nothing is running and the remote screen is not showing, so a program that finishes in the background does not leave the USB link, the polling or the camera awake.
 - Focus failures (Nikon "out of focus"): retried once, then by choice in the menu: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.
 - Last shot thumbnail; "Transfer photos to phone" setting (menu on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam; movie clips and files too large for the phone's memory stay on the card). Sony PC Remote files are
   always downloaded (JPEG to Pictures/USB Cam, RAW to Download/USB Cam).

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
@@ -55,6 +56,7 @@ class LogActivity : AppCompatActivity() {
     }
 
     private fun load() {
+        if (io.isShutdown) return
         io.execute {
             val body = AppLog.read().joinToString("\n").ifEmpty { "Nothing logged yet." }
             val full = header() + body
@@ -67,13 +69,21 @@ class LogActivity : AppCompatActivity() {
     }
 
     private fun copy() {
-        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("USB Cam log", shown))
-        Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
+        try {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("USB Cam log", AppLog.clip(shown)))
+            Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
+        } catch (t: Throwable) {
+            Log.w(TAG, "copy log failed", t)
+            Toast.makeText(this, "Couldn't copy the log", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun share() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "USB Cam log").putExtra(Intent.EXTRA_TEXT, shown)
-        startActivity(Intent.createChooser(send, "Share log"))
+            .putExtra(Intent.EXTRA_SUBJECT, "USB Cam log").putExtra(Intent.EXTRA_TEXT, AppLog.clip(shown))
+        try { startActivity(Intent.createChooser(send, "Share log")) } catch (t: Throwable) {
+            Log.w(TAG, "share log failed", t)
+            Toast.makeText(this, "Couldn't share the log", Toast.LENGTH_SHORT).show()
+        }
     }
 }

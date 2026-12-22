@@ -19,5 +19,14 @@ object AppLog {
         listOf("Couldn't read the log: ${t.message}")
     }
 
+    const val SHARE_LIMIT = 100_000
+
+    fun clip(text: String, limit: Int = SHARE_LIMIT): String {
+        if (text.length <= limit) return text
+        val tail = text.substring(text.length - limit)
+        val line = tail.indexOf('\n')
+        return "(earlier lines left out)\n" + if (line in 0 until tail.length - 1) tail.substring(line + 1) else tail
+    }
+
     fun clear() { Log.i(TAG, MARKER) }
 }

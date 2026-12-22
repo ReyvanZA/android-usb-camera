@@ -221,6 +221,8 @@ class ObjectInfo(data: ByteArray) {
     val isJpeg get() = format == Ptp.OFC_EXIF_JPEG || format == Ptp.OFC_JFIF || filename.endsWith(".jpg", true) || filename.endsWith(".jpeg", true)
 }
 
+fun monotonicMs(): Long = System.nanoTime() / 1_000_000
+
 fun le32(v: Int): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
 
 fun extractJpeg(data: ByteArray, from: Int = 0): ByteArray? {

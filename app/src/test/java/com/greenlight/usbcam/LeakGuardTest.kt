@@ -83,4 +83,22 @@ class LeakGuardTest {
         val bad = sources.filter { (_, text) -> Regex("""\bserialNumber\b|\bBuild\.getSerial\b|AccountManager|getLine1Number""").containsMatchIn(text) }.keys
         assertTrue("possible personal identifier in $bad", bad.isEmpty())
     }
+
+    @Test fun cameraThreadTasksAreOnlyQueuedThroughTheGuardedHelper() {
+        val remote = sources.getValue("Remote.kt")
+        val direct = Regex("""\.execute\s*[({]""").findAll(remote).count()
+        assertTrue("Remote.kt queues camera work outside post(): a closed camera thread would crash the app", direct == 1)
+        assertTrue(remote.contains("catch (e: RejectedExecutionException)"))
+    }
+
+    @Test fun usbLinkIsNeverClosedFromAnotherThread() {
+        val remote = sources.getValue("Remote.kt")
+        val detached = remote.substringAfter("fun detached(").substringBefore("\n    fun ")
+        assertTrue("detached() must mark the link gone and leave the close to the camera thread", detached.contains("abandon()") && !detached.contains(".close()"))
+    }
+
+    @Test fun foregroundServiceFollowsEveryBusyState() {
+        val service = sources.getValue("RemoteService.kt")
+        assertTrue("the service must not look at Remote.running alone", !service.contains("Remote.running"))
+    }
 }

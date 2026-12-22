@@ -51,8 +51,8 @@ class NikonDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, in
 
     private fun waitReady(timeoutMs: Long) {
         if (!info.supports(OC_DeviceReady)) { Thread.sleep(500); return }
-        val until = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < until) {
+        val until = monotonicMs() + timeoutMs
+        while (monotonicMs() < until) {
             val r = ptp.transact(OC_DeviceReady, check = false)
             if (r.code != Ptp.RC_DeviceBusy) return
             Thread.sleep(100)

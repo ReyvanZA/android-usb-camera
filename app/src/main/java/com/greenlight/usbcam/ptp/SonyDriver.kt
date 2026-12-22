@@ -172,16 +172,12 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
 
     override fun liveViewFrame(): ByteArray? {
         val r = ptp.transact(Ptp.OC_GetObject, HANDLE_LIVEVIEW, check = false)
-        if (!r.ok || r.data.size < 16) return null
-        val b = ByteBuffer.wrap(r.data).order(ByteOrder.LITTLE_ENDIAN)
-        val off = b.getInt(0); val len = b.getInt(4)
-        if (off in 8 until r.data.size && len > 0 && off + len <= r.data.size) return r.data.copyOfRange(off, off + len)
-        return extractJpeg(r.data)
+        return if (r.ok) liveJpeg(r.data) else null
     }
 
     override fun download(handle: Int): ByteArray {
         try {
-            val data = ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000).data
+            val data = ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000, maxData = PtpConnection.downloadLimit()).data
             if (handle == HANDLE_CAPTURED) captured.downloaded()
             return data
         } catch (t: Throwable) {
@@ -230,6 +226,14 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
 
         const val HANDLE_CAPTURED = 0xFFFFC001.toInt()
         const val HANDLE_LIVEVIEW = 0xFFFFC002.toInt()
+
+        fun liveJpeg(data: ByteArray): ByteArray? {
+            if (data.size < 16) return null
+            val b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+            val off = b.getInt(0).toLong(); val len = b.getInt(4).toLong()
+            if (off in 8 until data.size && len > 0 && off + len <= data.size) return data.copyOfRange(off.toInt(), (off + len).toInt())
+            return extractJpeg(data)
+        }
 
         fun protocolVersion(data: ByteArray): Int =
             if (data.size < 2) PROTOCOL_2 else (data[0].toInt() and 0xFF) or ((data[1].toInt() and 0xFF) shl 8)

@@ -35,9 +35,9 @@ class FujiDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, inf
 
     private fun focus() {
         action(ACTION_FOCUS)
-        val until = System.currentTimeMillis() + AF_WAIT_MS
+        val until = monotonicMs() + AF_WAIT_MS
         var state = AF_BUSY
-        while (state == AF_BUSY && System.currentTimeMillis() < until) {
+        while (state == AF_BUSY && monotonicMs() < until) {
             Thread.sleep(50)
             val r = ptp.transact(Ptp.OC_GetDevicePropValue, DPC_AfStatus, check = false, quiet = true)
             state = if (r.ok && r.data.size >= 2) PtpReader(r.data).u16() else AF_OK

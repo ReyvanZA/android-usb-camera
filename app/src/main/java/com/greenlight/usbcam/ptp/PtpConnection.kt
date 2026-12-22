@@ -48,24 +48,25 @@ class PtpConnection private constructor(
         timeoutMs: Int = 10_000,
         check: Boolean = true,
         quiet: Boolean = false,
+        maxData: Int = MAX_DATA,
     ): Response {
         val t0 = SystemClock.elapsedRealtime()
         val loud = !quiet && op !in QUIET_OPS
-        if (loud) Log.i("UsbCam", "PTP > %04X %s%s".format(op, params.joinToString(" ") { "%X".format(it) }, dataOut?.let { " +${it.size}B" } ?: ""))
+        if (loud) Log.i(TAG, "PTP > %04X %s%s".format(op, params.joinToString(" ") { "%X".format(it) }, dataOut?.let { " +${it.size}B" } ?: ""))
         try {
-            val r = exchange(op, params, dataOut, timeoutMs, check)
-            if (loud || !r.ok) Log.i("UsbCam", "PTP < %04X %s data=%dB %d ms".format(r.code, r.params.joinToString(" ") { "%X".format(it) }, r.data.size, SystemClock.elapsedRealtime() - t0))
+            val r = exchange(op, params, dataOut, timeoutMs, check, maxData)
+            if (loud || !r.ok) Log.i(TAG, "PTP < %04X %s data=%dB %d ms".format(r.code, r.params.joinToString(" ") { "%X".format(it) }, r.data.size, SystemClock.elapsedRealtime() - t0))
             return r
         } catch (t: Throwable) {
-            Log.w("UsbCam", "PTP ! %04X failed after %d ms: %s".format(op, SystemClock.elapsedRealtime() - t0, t.message))
+            Log.w(TAG, "PTP ! %04X failed after %d ms: %s".format(op, SystemClock.elapsedRealtime() - t0, t.message))
             if (t !is PtpException && op != Ptp.OC_OpenSession && !closed) {
-                try { recoverLink() } catch (e: Throwable) { Log.w("UsbCam", "link recovery failed", e) }
+                try { recoverLink() } catch (e: Throwable) { Log.w(TAG, "link recovery failed", e) }
             }
             throw t
         }
     }
 
-    private fun exchange(op: Int, params: IntArray, dataOut: ByteArray?, timeoutMs: Int, check: Boolean): Response {
+    private fun exchange(op: Int, params: IntArray, dataOut: ByteArray?, timeoutMs: Int, check: Boolean, maxData: Int): Response {
         if (closed) throw IOException("camera disconnected")
         spill = null
         val tid = if (op == Ptp.OC_OpenSession) { transactionId = 1; 0 } else transactionId++
@@ -76,7 +77,7 @@ class PtpConnection private constructor(
         var data = ByteArray(0)
         var header = readContainerStart(timeoutMs)
         if (header.type == Ptp.TYPE_DATA) {
-            data = readDataRest(header, timeoutMs)
+            data = readDataRest(header, timeoutMs, maxData)
             header = readContainerStart(timeoutMs)
         }
         if (header.type != Ptp.TYPE_RESPONSE) throw IOException("unexpected PTP container type ${header.type}")
@@ -117,7 +118,7 @@ class PtpConnection private constructor(
         val lastId = (transactionId - 1).coerceAtLeast(0)
         val cancel = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN).putShort(0x4001).putInt(lastId).array()
         val sent = conn.controlTransfer(0x21, 0x64, 0, intf.id, cancel, cancel.size, 1000)
-        Log.i("UsbCam", "PTP recover: cancel request -> $sent")
+        Log.i(TAG, "PTP recover: cancel request -> $sent")
         var status: Int? = null
         for (i in 0 until 20) {
             status = deviceStatus()
@@ -125,11 +126,11 @@ class PtpConnection private constructor(
             Thread.sleep(100)
         }
         val reset = try { conn.setInterface(intf) } catch (t: Throwable) { false }
-        Log.i("UsbCam", "PTP recover: status ${status?.let { "%04X".format(it) }}, setInterface -> $reset")
+        Log.i(TAG, "PTP recover: status ${status?.let { "%04X".format(it) }}, setInterface -> $reset")
         clearHalts(resetTransactionId = false)
         var drained = 0
         while (drained < 8 && conn.bulkTransfer(epIn, readBuf, minOf(readBuf.size, 16384), 150) > 0) drained++
-        Log.i("UsbCam", "PTP recover: drained $drained transfer(s)")
+        Log.i(TAG, "PTP recover: drained $drained transfer(s)")
     }
 
     @Synchronized
@@ -142,9 +143,15 @@ class PtpConnection private constructor(
         return code
     }
 
+    private var released = false
+
+    fun abandon() { closed = true }
+
+    @Synchronized
     override fun close() {
-        if (closed) return
         closed = true
+        if (released) return
+        released = true
         try { conn.releaseInterface(intf) } catch (_: Throwable) {}
         try { conn.close() } catch (_: Throwable) {}
     }
@@ -167,7 +174,7 @@ class PtpConnection private constructor(
             val n = minOf(chunk, bytes.size - off)
             val sent = conn.bulkTransfer(epOut, bytes, off, n, 10_000)
             if (sent <= 0) {
-                Log.w("UsbCam", "USB write returned $sent at $off of ${bytes.size} bytes")
+                Log.w(TAG, "USB write returned $sent at $off of ${bytes.size} bytes")
                 if (retried) throw IOException("USB write failed (code $sent)")
                 retried = true
                 conn.controlTransfer(0x02, 0x01, 0, epOut.address, null, 0, 1000)
@@ -211,11 +218,10 @@ class PtpConnection private constructor(
         throw IOException("no answer from the camera")
     }
 
-    private fun readDataRest(start: Start, timeoutMs: Int): ByteArray {
-        val total = (start.length - 12).coerceAtLeast(0)
-        if (total > Int.MAX_VALUE - 64) throw IOException("file too large")
-        val out = try { ByteArray(total.toInt()) } catch (e: OutOfMemoryError) {
-            throw IOException("the phone doesn't have enough free memory for a ${total shr 20} MB file")
+    private fun readDataRest(start: Start, timeoutMs: Int, maxData: Int): ByteArray {
+        val size = dataSize(start.length, maxData)
+        val out = try { ByteArray(size) } catch (e: OutOfMemoryError) {
+            throw IOException("the phone doesn't have enough free memory for a ${size shr 20} MB file")
         }
         var have = minOf(start.got - 12, out.size)
         System.arraycopy(start.first, 12, out, 0, have)
@@ -226,7 +232,7 @@ class PtpConnection private constructor(
             val want = minOf(READ_PIECE, ((remaining + packet - 1) / packet) * packet)
             val n = conn.bulkTransfer(epIn, readBuf, want, timeoutMs)
             if (n < 0) {
-                Log.w("UsbCam", "USB read returned $n after $have of ${out.size} bytes (asked for $want)")
+                Log.w(TAG, "USB read returned $n after $have of ${out.size} bytes (asked for $want)")
                 throw IOException("USB read failed during download")
             }
             if (n == 0) {
@@ -307,6 +313,17 @@ class PtpConnection private constructor(
             .count { it.type == UsbConstants.USB_ENDPOINT_XFER_BULK } >= 2
 
         private const val READ_PIECE = 16384
+
+        const val MAX_DATA = 32 shl 20
+
+        fun dataSize(containerLength: Long, maxData: Int): Int {
+            val total = (containerLength - 12).coerceAtLeast(0)
+            if (total > maxData) throw IOException("the camera sent ${total shr 20} MB where at most ${maxData shr 20} MB was expected")
+            return total.toInt()
+        }
+
+        fun downloadLimit(maxHeap: Long = Runtime.getRuntime().maxMemory()): Int =
+            (maxHeap / 2).coerceIn(MAX_DATA.toLong(), Int.MAX_VALUE - 64L).toInt()
 
         private val QUIET_OPS = setOf(0x9203, 0x9153, 0x90C7, 0x9116, 0x90C8, 0x9209)
 
