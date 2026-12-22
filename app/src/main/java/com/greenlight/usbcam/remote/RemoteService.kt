@@ -23,6 +23,8 @@ class RemoteService : Service(), Remote.Listener {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wakeLockAt = 0L
     private var foreground = false
+    private var shownText: String? = null
+    private var shownAt = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -35,8 +37,8 @@ class RemoteService : Service(), Remote.Listener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            Remote.stopProgram()
-            if (!Remote.running && !foreground) stopSelf(startId)
+            Remote.stopAll()
+            if (!Remote.busy && !foreground) stopSelf(startId)
             return START_NOT_STICKY
         }
         try {
@@ -51,15 +53,20 @@ class RemoteService : Service(), Remote.Listener {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "UsbCam:remote").apply { setReferenceCounted(false) }
         }
         keepAwake()
-        if (!Remote.running) finish()
+        if (!Remote.busy) finish()
         return START_NOT_STICKY
     }
 
     override fun onStateChanged() {
-        if (!Remote.running) { if (foreground) finish(); return }
+        if (!Remote.busy) { if (foreground) finish(); return }
         keepAwake()
+        val now = SystemClock.elapsedRealtime()
+        if (!KeepAwake.shouldNotify(shownText, text(), shownAt, now)) return
+        shownAt = now
         getSystemService(NotificationManager::class.java).notify(ID, notification())
     }
+
+    private fun text() = Remote.progress ?: if (Remote.movieOn) "Recording a movie" else "Working…"
 
     private fun finish() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -80,10 +87,12 @@ class RemoteService : Service(), Remote.Listener {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, RemoteService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE)
+        val text = text()
+        shownText = text
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_remote)
             .setContentTitle("Camera remote running")
-            .setContentText(Remote.progress ?: "Working…")
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
@@ -103,6 +112,7 @@ class RemoteService : Service(), Remote.Listener {
         wakeLock = null
         wakeLockAt = 0L
         foreground = false
+        shownText = null
         super.onDestroy()
     }
 

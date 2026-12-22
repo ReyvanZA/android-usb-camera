@@ -120,4 +120,20 @@ class CanonTest {
         val e = CanonEvents.parse(ByteArray(0))
         assertTrue(e.values.isEmpty() && e.lists.isEmpty() && e.objects.isEmpty())
     }
+
+    private fun evfBlock(size: Int, type: Int, payload: ByteArray): ByteArray =
+        ByteBuffer.allocate(8 + payload.size).order(ByteOrder.LITTLE_ENDIAN).putInt(size).putInt(type).put(payload).array()
+
+    @Test fun liveViewPictureIsTakenFromItsBlock() {
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 1, 2, 0xFF.toByte(), 0xD9.toByte())
+        val data = evfBlock(12, 9, ByteArray(4)) + evfBlock(8 + jpeg.size, 1, jpeg)
+        assertTrue(jpeg.contentEquals(CanonDriver.evfJpeg(data)))
+    }
+
+    @Test fun liveViewBlockWithAnImpossibleSizeIsIgnored() {
+        assertNull(CanonDriver.evfJpeg(evfBlock(0x7FFFFFF0, 1, ByteArray(16))))
+        assertNull(CanonDriver.evfJpeg(evfBlock(12, 9, ByteArray(4)) + evfBlock(0x7FFFFFF8, 1, ByteArray(16))))
+        assertNull(CanonDriver.evfJpeg(evfBlock(-1, 1, ByteArray(16))))
+        assertNull(CanonDriver.evfJpeg(ByteArray(3)))
+    }
 }

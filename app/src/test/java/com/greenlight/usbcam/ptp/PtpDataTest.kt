@@ -175,4 +175,34 @@ class PtpDataTest {
     @Test fun le32IsLittleEndian() {
         assertArrayEquals(byteArrayOf(0x78, 0x56, 0x34, 0x12), le32(0x12345678))
     }
+
+    @Test fun dataSizeIsThePayloadLength() {
+        assertEquals(0, PtpConnection.dataSize(12, PtpConnection.MAX_DATA))
+        assertEquals(0, PtpConnection.dataSize(4, PtpConnection.MAX_DATA))
+        assertEquals(1000, PtpConnection.dataSize(1012, PtpConnection.MAX_DATA))
+        assertEquals(PtpConnection.MAX_DATA, PtpConnection.dataSize(PtpConnection.MAX_DATA + 12L, PtpConnection.MAX_DATA))
+    }
+
+    @Test fun oversizedDataIsRefusedBeforeAnyMemoryIsTaken() {
+        for (length in listOf(PtpConnection.MAX_DATA + 13L, 0x7FFFFFFFL, 0xFFFFFFFFL)) {
+            try {
+                PtpConnection.dataSize(length, PtpConnection.MAX_DATA)
+                throw AssertionError("length $length was accepted")
+            } catch (e: java.io.IOException) {
+                assertTrue(e.message!!.contains("MB"))
+            }
+        }
+    }
+
+    @Test fun downloadLimitFollowsTheHeapWithinBounds() {
+        assertEquals(PtpConnection.MAX_DATA, PtpConnection.downloadLimit(16L shl 20))
+        assertEquals(128 shl 20, PtpConnection.downloadLimit(256L shl 20))
+        assertEquals(Int.MAX_VALUE - 64, PtpConnection.downloadLimit(64L shl 30))
+    }
+
+    @Test fun monotonicClockNeverGoesBack() {
+        val a = monotonicMs()
+        val b = monotonicMs()
+        assertTrue(b >= a)
+    }
 }

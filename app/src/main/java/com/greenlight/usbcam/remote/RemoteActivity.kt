@@ -89,6 +89,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         started = true
         hideSystemBars()
         if (prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         loadTransferMode()
         Remote.addListener(this)
         Remote.setVisible(true)
@@ -344,7 +345,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
                 prefs.sp.edit { putBoolean("asked_notifications", true) }
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            Remote.shutter(this, program)
+            Remote.shutter(program)
         }
         binding.program.setOnClickListener { editProgram() }
         binding.liveToggle.setOnClickListener { Remote.setLiveView(!Remote.liveViewWanted) }

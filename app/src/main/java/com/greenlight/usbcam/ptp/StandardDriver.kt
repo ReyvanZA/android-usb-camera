@@ -28,7 +28,7 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     protected fun readAll() {
         readSettings()
-        lastFullRead = System.currentTimeMillis()
+        lastFullRead = monotonicMs()
         dirty = false
     }
 
@@ -67,22 +67,22 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     override fun poll(): List<NewObject> {
         readEvents()
-        if (dirty || System.currentTimeMillis() - lastFullRead > 5000) readAll()
+        if (dirty || monotonicMs() - lastFullRead > 5000) readAll()
         return takePending()
     }
 
     protected fun takePending(): List<NewObject> = pending.toList().also { pending.clear() }
 
     protected open fun readEvents() {
-        while (true) {
-            val ev = ptp.readEvent(20) ?: break
+        repeat(MAX_EVENTS_PER_READ) {
+            val ev = ptp.readEvent(20) ?: return
             onEvent(ev[0], ev[1])
         }
     }
 
     protected fun onEvent(code: Int, p1: Int) {
         when (code) {
-            in objectAddedEvents -> pending += NewObject(p1)
+            in objectAddedEvents -> if (pending.size < MAX_PENDING) pending += NewObject(p1)
             Ptp.EC_DevicePropChanged -> dirty = true
             Ptp.EC_CaptureComplete -> captureDone = true
         }
@@ -105,17 +105,17 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     override fun waitCaptureDone(timeoutMs: Long): List<NewObject> {
         if (!ptp.hasEvents) { Thread.sleep(1500); return emptyList() }
-        val until = System.currentTimeMillis() + timeoutMs
+        val until = monotonicMs() + timeoutMs
         val found = mutableListOf<NewObject>()
         var firstFileAt = 0L
-        while (System.currentTimeMillis() < until && !ptp.closed) {
+        while (monotonicMs() < until && !ptp.closed) {
             readEvents()
             found += takePending()
             if (captureDone) break
             if (found.isNotEmpty()) {
                 if (Ptp.EC_CaptureComplete !in info.events) break
-                if (firstFileAt == 0L) firstFileAt = System.currentTimeMillis()
-                else if (System.currentTimeMillis() - firstFileAt >= COMPLETE_GRACE_MS) break
+                if (firstFileAt == 0L) firstFileAt = monotonicMs()
+                else if (monotonicMs() - firstFileAt >= COMPLETE_GRACE_MS) break
             }
             Thread.sleep(100)
         }
@@ -125,5 +125,7 @@ open class StandardDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(p
 
     private companion object {
         const val COMPLETE_GRACE_MS = 1500L
+        const val MAX_EVENTS_PER_READ = 64
+        const val MAX_PENDING = 1000
     }
 }

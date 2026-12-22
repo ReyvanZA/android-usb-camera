@@ -8,7 +8,7 @@ class SonyStepper(
     private val step: (Int) -> Unit,
     private val read: () -> Double?,
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
-    private val now: () -> Long = { System.currentTimeMillis() },
+    private val now: () -> Long = { monotonicMs() },
 ) {
     enum class Result { REACHED, NEAREST, STUCK, UNKNOWN }
 

@@ -125,17 +125,7 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
 
     override fun liveViewFrame(): ByteArray? {
         val r = ptp.transact(OC_GetViewFinderData, 0x00100000, 0, 0, check = false)
-        if (!r.ok || r.data.size < 8) return null
-
-        val b = ByteBuffer.wrap(r.data).order(ByteOrder.LITTLE_ENDIAN)
-        var off = 0
-        while (off + 8 <= r.data.size) {
-            val size = b.getInt(off); val type = b.getInt(off + 4)
-            if (size < 8 || off + size > r.data.size) break
-            if (type == 1 || type == 11) return r.data.copyOfRange(off + 8, off + size)
-            off += size
-        }
-        return extractJpeg(r.data)
+        return if (r.ok) evfJpeg(r.data) else null
     }
 
     override fun autofocus() {
@@ -197,6 +187,19 @@ class CanonDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info
             13 to "Landscape", 14 to "Close-up", 15 to "Flash off", 16 to "C2", 17 to "C3", 19 to "CA",
             20 to "Movie", 22 to "A+", 25 to "SCN", 55 to "Fv")
         private val FOCUS = mapOf(0 to "One-shot", 1 to "AI Servo", 2 to "AI Focus", 3 to "MF")
+
+        fun evfJpeg(data: ByteArray): ByteArray? {
+            if (data.size < 8) return null
+            val b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+            var off = 0
+            while (off + 8 <= data.size) {
+                val size = b.getInt(off); val type = b.getInt(off + 4)
+                if (size < 8 || size > data.size - off) break
+                if (type == 1 || type == 11) return data.copyOfRange(off + 8, off + size)
+                off += size
+            }
+            return extractJpeg(data)
+        }
 
         fun evfRestore(before: Long): Long =
             if (before and EVF_PC == 0L) before else (before and EVF_PC.inv()).takeIf { it != 0L } ?: 1L

@@ -52,9 +52,9 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
     }
 
     open fun waitCaptureDone(timeoutMs: Long): List<NewObject> {
-        val until = System.currentTimeMillis() + timeoutMs
+        val until = monotonicMs() + timeoutMs
         val found = mutableListOf<NewObject>()
-        while (System.currentTimeMillis() < until) {
+        while (monotonicMs() < until) {
             found += poll()
             if (found.isNotEmpty()) break
             Thread.sleep(150)
@@ -83,7 +83,7 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
         ObjectInfo(whileStoreBusy { ptp.transact(Ptp.OC_GetObjectInfo, handle).data })
     } catch (t: Throwable) { null }
 
-    open fun download(handle: Int): ByteArray = whileStoreBusy { ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000).data }
+    open fun download(handle: Int): ByteArray = whileStoreBusy { ptp.transact(Ptp.OC_GetObject, handle, timeoutMs = 60_000, maxData = PtpConnection.downloadLimit()).data }
 
     open fun thumbnail(handle: Int): ByteArray? = try {
         if (info.supports(Ptp.OC_GetThumb)) whileStoreBusy { ptp.transact(Ptp.OC_GetThumb, handle, timeoutMs = 15_000).data } else null

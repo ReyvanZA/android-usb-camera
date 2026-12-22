@@ -25,6 +25,30 @@ class KeepAwakeTest {
         assertTrue(KeepAwake.needsRefresh(5000L, 1000L))
     }
 
+    @Test fun firstNotificationTextIsShown() {
+        assertTrue(KeepAwake.shouldNotify(null, "Frame 1/10", 0L, 5L))
+    }
+
+    @Test fun sameTextIsNotPostedAgain() {
+        assertFalse(KeepAwake.shouldNotify("Frame 1/10", "Frame 1/10", 0L, 60_000L))
+    }
+
+    @Test fun newTextWaitsForTheMinimumGap() {
+        assertFalse(KeepAwake.shouldNotify("a", "b", 1000L, 1000L + KeepAwake.NOTIFY_MIN_MS - 1))
+        assertTrue(KeepAwake.shouldNotify("a", "b", 1000L, 1000L + KeepAwake.NOTIFY_MIN_MS))
+    }
+
+    @Test fun aCountdownPostsAtMostOncePerSecond() {
+        var shown: String? = null
+        var at = 0L
+        var posts = 0
+        for (now in 0L until 60_000L step 250) {
+            val text = "next in ${(60_000L - now + 999) / 1000} s"
+            if (KeepAwake.shouldNotify(shown, text, at, now)) { shown = text; at = now; posts++ }
+        }
+        assertTrue("posted $posts times in a minute", posts <= 60)
+    }
+
     @Test fun aWeekLongTimeLapseStaysAwake() {
         var at = 0L
         var now = 1L
