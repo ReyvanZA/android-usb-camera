@@ -648,7 +648,7 @@ object Remote {
         private val shutter = d.settings[SettingKey.SHUTTER]
         private val ev = d.settings[SettingKey.EV]
         private val mode = d.settings[SettingKey.MODE]?.current?.label
-        private val isoAuto = d.settings[SettingKey.ISO]?.current?.let { it.number == null } ?: false
+        private val isoAuto = d.isoAuto
         private val by = Bracket.method(mode, isoAuto,
             shutterOk = shutter?.canChange == true && shutter.current?.number != null,
             evOk = ev?.canChange == true && ev.current?.number != null)

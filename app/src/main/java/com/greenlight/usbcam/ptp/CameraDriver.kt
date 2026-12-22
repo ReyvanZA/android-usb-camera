@@ -1,7 +1,7 @@
 package com.greenlight.usbcam.ptp
 
 enum class SettingKey(val title: String) {
-    MODE("Mode"), SHUTTER("Shutter"), APERTURE("Aperture"), ISO("ISO"), EV("Exp. comp."), WB("White balance"), FOCUS("Focus"), FLASH("Flash")
+    MODE("Mode"), SHUTTER("Shutter"), APERTURE("Aperture"), ISO("ISO"), ISO_AUTO("Auto ISO"), EV("Exp. comp."), WB("White balance"), FOCUS("Focus"), FLASH("Flash")
 }
 
 data class Choice(val raw: Long, val label: String, val number: Double? = null) {
@@ -23,6 +23,8 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
     val settings: MutableMap<SettingKey, Setting> = settingsMap()
     @Volatile var battery: String? = null; protected set
     @Volatile var shotsLeft: Int? = null; protected set
+
+    val isoAuto get() = isoAuto(settings[SettingKey.ISO_AUTO], settings[SettingKey.ISO])
 
     open val canLiveView = false
     open val canFocus = false
@@ -124,6 +126,9 @@ abstract class CameraDriver(val ptp: PtpConnection, val info: DeviceInfo) {
         retryBusy { ptp.transact(Ptp.OC_SetDevicePropValue, code, dataOut = PropDesc.encode(type, v)) }
 
     companion object {
+        fun isoAuto(auto: Setting?, iso: Setting?): Boolean =
+            auto?.current?.let { it.raw != 0L } ?: (iso?.current?.let { it.number == null } ?: false)
+
         fun create(ptp: PtpConnection, info: DeviceInfo): CameraDriver {
             val vid = ptp.device.vendorId
             return when {

@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.8.18)
+# USB Cam: feature summary (v0.8.19)
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -60,6 +60,7 @@ USB host API (works without the phone maker's external-camera support).
   delay, number of frames (0 = until stopped), interval, timed bulb exposure, exposure bracketing
   (3–9 shots, ⅓–3 EV; by shutter speed in M with a fixed ISO, by exposure compensation in the other modes), focus stacking (lens steps
   between frames). Presets: Single, Self-timer, Time-lapse, HDR 5, Star trails, Focus stack.
+- Nikon Auto ISO: the camera's separate Auto ISO switch is read and shown as its own setting (On/Off, changeable where the camera allows), and the ISO button shows "(Auto)" while it is on. Bracketing in M then uses exposure compensation, because the camera would cancel a shutter change.
 - With the camera on Bulb and a single-shot program, the shutter button opens and closes the shutter (lock).
 - Programs keep running with the screen off (foreground service + wake lock, notification with Stop). The wake lock is held for 2 h and renewed every hour while a program runs, so time-lapses longer than a day keep going.
 - Focus failures (Nikon "out of focus"): retried once, then by choice in the menu: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.

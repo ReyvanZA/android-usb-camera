@@ -8,6 +8,10 @@ class NikonDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, in
     override val canBulb get() = info.supports(OC_InitiateCaptureRecInMedia) && info.supports(OC_TerminateCapture)
     override val canMovie get() = info.supports(OC_StartMovieRecInCard)
     private var liveView = false
+    private val autoIsoCode = autoIsoCode(info.properties)
+
+    override val propCodes: Map<SettingKey, Int>
+        get() = autoIsoCode?.let { super.propCodes + (SettingKey.ISO_AUTO to it) } ?: super.propCodes
 
     override fun start() {
         if (DPC_ApplicationMode in info.properties) safe { putStd(DPC_ApplicationMode, Ptp.DT_UINT8, 1) }
@@ -117,5 +121,9 @@ class NikonDriver(ptp: PtpConnection, info: DeviceInfo) : StandardDriver(ptp, in
         const val RC_NotLiveView = 0xA00B
         const val DPC_RecordingMedia = 0xD10B
         const val DPC_ApplicationMode = 0xD1F0
+        const val DPC_ISOAuto = 0xD054
+        const val DPC_ISOAutoNew = 0xD16A
+
+        fun autoIsoCode(properties: Set<Int>): Int? = listOf(DPC_ISOAuto, DPC_ISOAutoNew).firstOrNull { it in properties }
     }
 }
