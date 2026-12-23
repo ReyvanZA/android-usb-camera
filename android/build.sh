@@ -2,21 +2,24 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-OUT="${OUT:-$PWD/dist}"
+ROOT="$(cd .. && pwd)"
+OUT="${OUT:-$ROOT/dist}"
 if [ -z "${GRADLE:-}" ]; then [ -x ./gradlew ] && GRADLE=./gradlew || GRADLE=gradle; fi
 mkdir -p "$OUT"
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 
 [ -f local.properties ] || echo "sdk.dir=$SDK" > local.properties
-if [ ! -f signing/debug.keystore ] && [ -f "$OUT/signing/debug.keystore" ]; then
-    mkdir -p signing && cp "$OUT/signing/debug.keystore" signing/
-fi
-[ -f signing/debug.keystore ] || { echo "signing/debug.keystore missing: builds would not install over earlier versions. To start a new key: mkdir -p signing && keytool -genkeypair -keystore signing/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Android\\ Debug,O=Android,C=US" >&2; exit 1; }
+for KEYS in "$ROOT/signing" "$OUT/signing"; do
+    if [ ! -f signing/debug.keystore ] && [ -f "$KEYS/debug.keystore" ]; then
+        mkdir -p signing && cp "$KEYS/debug.keystore" signing/
+    fi
+done
+[ -f signing/debug.keystore ] || { echo "android/signing/debug.keystore missing: builds would not install over earlier versions. To start a new key: mkdir -p android/signing && keytool -genkeypair -keystore android/signing/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Android\\ Debug,O=Android,C=US" >&2; exit 1; }
 
 VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 APK_OUT="$OUT/usbcam-$VERSION.apk"
 if [ -e "$APK_OUT" ] && [ "${FORCE:-0}" != 1 ]; then
-    echo "$APK_OUT already exists: bump versionName/versionCode in app/build.gradle.kts (or FORCE=1)" >&2
+    echo "$APK_OUT already exists: bump versionName/versionCode in android/app/build.gradle.kts (or FORCE=1)" >&2
     exit 1
 fi
 
@@ -40,5 +43,5 @@ echo "$BADGING" | grep -qE "(minSdkVersion|sdkVersion):'26'" || { echo "minSdk c
 
 echo "== publish"
 cp "$APK" "$APK_OUT"
-tar czf "$OUT/usbcam-source.tar.gz" --exclude=build --exclude=.gradle --exclude=.kotlin --exclude=.git --exclude=dist --exclude=signing --exclude=local.properties -C .. "$(basename "$PWD")"
+tar czf "$OUT/usbcam-source.tar.gz" --exclude=build --exclude=.gradle --exclude=.kotlin --exclude=.git --exclude=dist --exclude=signing --exclude=local.properties -C "$(dirname "$ROOT")" "$(basename "$ROOT")"
 echo "Built $APK_OUT"
