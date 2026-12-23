@@ -1,5 +1,7 @@
 package com.greenlight.usbcam.remote
 
+import androidx.annotation.StringRes
+import com.greenlight.usbcam.R
 import com.greenlight.usbcam.ptp.Choice
 import kotlin.math.abs
 import kotlin.math.ln
@@ -17,10 +19,11 @@ object Bracket {
         else -> if (evOk) By.EV else if (shutterOk) By.SHUTTER else null
     }
 
+    @StringRes
     fun unavailable(mode: String?, isoAuto: Boolean) = when {
-        mode == MANUAL && isoAuto -> "bracketing in M needs a fixed ISO: with Auto ISO the camera cancels each shutter change"
-        mode == MANUAL -> "bracketing in M needs a shutter speed the phone can change (not Bulb)"
-        else -> "bracketing needs a shutter speed or exposure compensation the camera lets the phone change"
+        mode == MANUAL && isoAuto -> R.string.bracket_needs_iso
+        mode == MANUAL -> R.string.bracket_needs_shutter
+        else -> R.string.bracket_unavailable
     }
 
     fun nearestShutter(choices: List<Choice>, seconds: Double): Choice? =

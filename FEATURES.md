@@ -74,7 +74,16 @@ USB host API (works without the phone maker's external-camera support).
   always downloaded (JPEG to Pictures/USB Cam, RAW to Download/USB Cam).
 - "About this camera" in the menu lists model, protocol and what it supports.
 
+## Languages (0.9.3)
+- English, German, French, Spanish, Dutch and Simplified Chinese (values, values-de, -fr, -es, -nl, -zh). The app follows the phone's language; Android 13+ also offers a per-app language (locales_config.xml).
+- The translations are machine-written and not checked by native speakers.
+- Drivers keep their setting labels in English ("Bulb", "MF", "Off") because the code compares them; CameraTexts translates them only when they are shown. Camera notation (Tv, AF-C, 1/250, f/5.6) is never translated.
+- Errors the user can see are thrown as ExplainedException: a text resource for the screen and an English message for the log. The log stays in English.
+- The number fields of the shooting program accept a decimal comma.
+- TranslationsTest fails when a language misses a text, a placeholder differs, or a screen, layout or camera label has hard-coded English.
+
 ## Code map
+- Texts: text lookup and ExplainedException.  ptp/CameraTexts: camera labels and error reasons in the current language.
 - MainActivity: camera life cycle, capture, recording, adjust mode, gestures.
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
 - CameraControls (+Sheet): camera adjustments and their per-camera storage.  Prefs: all saved settings.

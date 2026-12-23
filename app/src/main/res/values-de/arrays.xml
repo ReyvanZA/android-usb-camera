@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="transfer_entries">
+        <item>Aus (Fotos bleiben auf der Speicherkarte der Kamera)</item>
+        <item>Nur JPEG</item>
+        <item>JPEG und RAW</item>
+    </string-array>
+    <string-array name="fps_entries">
+        <item>Höchste verfügbare</item>
+        <item>60 fps</item>
+        <item>30 fps</item>
+        <item>25 fps</item>
+        <item>20 fps</item>
+        <item>15 fps</item>
+        <item>10 fps</item>
+        <item>5 fps</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>Automatisch (je nach Auflösung)</item>
+        <item>2 Mbit/s</item>
+        <item>4 Mbit/s</item>
+        <item>8 Mbit/s</item>
+        <item>16 Mbit/s</item>
+        <item>24 Mbit/s</item>
+        <item>40 Mbit/s</item>
+        <item>60 Mbit/s</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item>
+        <item>44,1 kHz</item>
+        <item>16 kHz</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>Mono</item>
+        <item>Stereo (falls das Telefonmikrofon es unterstützt)</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>Aus (Einzelaufnahme, am schnellsten)</item>
+        <item>Beste von 3 Aufnahmen</item>
+        <item>Beste von 5 Aufnahmen</item>
+    </string-array>
+    <string-array name="sharpen_entries">
+        <item>Aus</item>
+        <item>Niedrig</item>
+        <item>Mittel</item>
+        <item>Hoch</item>
+    </string-array>
+</resources>

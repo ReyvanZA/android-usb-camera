@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="transfer_entries">
+        <item>Désactivé (les photos restent sur la carte de l\'appareil)</item>
+        <item>JPEG uniquement</item>
+        <item>JPEG et RAW</item>
+    </string-array>
+    <string-array name="fps_entries">
+        <item>La plus élevée</item>
+        <item>60 ips</item>
+        <item>30 ips</item>
+        <item>25 ips</item>
+        <item>20 ips</item>
+        <item>15 ips</item>
+        <item>10 ips</item>
+        <item>5 ips</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>Automatique (selon la résolution)</item>
+        <item>2 Mbit/s</item>
+        <item>4 Mbit/s</item>
+        <item>8 Mbit/s</item>
+        <item>16 Mbit/s</item>
+        <item>24 Mbit/s</item>
+        <item>40 Mbit/s</item>
+        <item>60 Mbit/s</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item>
+        <item>44,1 kHz</item>
+        <item>16 kHz</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>Mono</item>
+        <item>Stéréo (si le micro du téléphone le permet)</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>Désactivé (une seule vue, le plus rapide)</item>
+        <item>La meilleure de 3 vues</item>
+        <item>La meilleure de 5 vues</item>
+    </string-array>
+    <string-array name="sharpen_entries">
+        <item>Désactivé</item>
+        <item>Faible</item>
+        <item>Moyen</item>
+        <item>Élevé</item>
+    </string-array>
+</resources>

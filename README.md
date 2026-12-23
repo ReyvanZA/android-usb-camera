@@ -7,7 +7,9 @@ An Android app (Android 8 and newer) that does two jobs with a camera plugged in
 
 It talks to the camera over the USB host API (video cameras through [UVCAndroid](https://github.com/shiyinghan/UVCAndroid)), so it works even on phones whose maker doesn't support external cameras.
 
-**Current version: 0.9.1.** Download it from the [Releases](../../releases) page.
+**Current version: 0.9.3.** Download it from the [Releases](../../releases) page.
+
+The app is in English, German, French, Spanish, Dutch and Simplified Chinese, and follows the phone's language. On Android 13 and newer you can also pick a language for this app alone under **Settings → Apps → USB Cam → Language**. The translations are machine-written and haven't been checked by native speakers; corrections are welcome.
 
 See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 
@@ -48,7 +50,7 @@ See [FEATURES.md](FEATURES.md) for the full feature list and a map of the code.
 3. Plug the phone into the computer, accept the "Allow USB debugging?" prompt, then run:
 
    ```sh
-   adb install -r usbcam-0.9.1.apk
+   adb install -r usbcam-0.9.3.apk
    ```
 
 ### Updating

@@ -2,6 +2,8 @@ package com.greenlight.usbcam.remote
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.greenlight.usbcam.R
+import com.greenlight.usbcam.Texts
 import com.greenlight.usbcam.ptp.Labels
 
 data class Program(
@@ -17,14 +19,18 @@ data class Program(
     val isSingle get() = delayS == 0 && frames == 1 && bulbS == 0.0 && bracket == 1
     val isLong get() = frames != 1 || delayS >= 30 || bulbS >= 30
 
-    fun summary(): String {
-        if (isSingle) return "Single shot"
+    fun summary(texts: Texts): String {
+        if (isSingle) return texts.get(R.string.summary_single)
         val parts = mutableListOf<String>()
-        if (delayS > 0) parts += "${Labels.seconds(delayS.toDouble())} delay"
-        if (frames != 1) parts += (if (frames == 0) "∞" else "$frames") + if (intervalS > 0) " × ${Labels.seconds(intervalS)}" else " shots"
-        if (bulbS > 0) parts += "bulb ${Labels.seconds(bulbS)}"
-        if (bracket > 1) parts += "bracket $bracket @ ${Labels.ev(bracketStepEv).removePrefix("+")} EV"
-        if (focusSteps > 0) parts += "focus +$focusSteps"
+        if (delayS > 0) parts += texts.get(R.string.summary_delay, Labels.seconds(delayS.toDouble()))
+        if (frames != 1) parts += when {
+            intervalS > 0 -> (if (frames == 0) "∞" else "$frames") + " × ${Labels.seconds(intervalS)}"
+            frames == 0 -> "∞"
+            else -> texts.count(R.plurals.shot_count, frames)
+        }
+        if (bulbS > 0) parts += texts.get(R.string.summary_bulb, Labels.seconds(bulbS))
+        if (bracket > 1) parts += texts.get(R.string.summary_bracket, bracket, Labels.ev(bracketStepEv).removePrefix("+"))
+        if (focusSteps > 0) parts += texts.get(R.string.summary_focus, focusSteps)
         return parts.joinToString(" · ")
     }
 
@@ -40,6 +46,8 @@ data class Program(
             sp.getFloat("rp_bulb", 0f).toDouble(), sp.getInt("rp_bracket", 1), sp.getFloat("rp_step", 1f).toDouble(),
             sp.getInt("rp_focus", 0), sp.getInt("rp_focus_size", 1),
         )
+
+        fun number(typed: String): Double? = typed.trim().replace(',', '.').toDoubleOrNull()
 
         fun bracketOffsets(n: Int, step: Double): List<Double> =
             listOf(0.0) + (1..(n - 1) / 2).flatMap { listOf(-it * step, it * step) }

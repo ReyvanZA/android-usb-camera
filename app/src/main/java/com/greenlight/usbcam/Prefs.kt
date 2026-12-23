@@ -9,7 +9,7 @@ import androidx.preference.PreferenceManager
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 
-class Prefs(context: Context) {
+class Prefs(private val context: Context) {
     val sp: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
     val keepScreenOn get() = sp.getBoolean("keep_screen_on", true)
@@ -50,9 +50,7 @@ class Prefs(context: Context) {
 
     val cameraName get() = sp.getString("name_$activeCamera", "")!!
 
-    var cameraReport: String
-        get() = sp.getString("camera_report", "")!!
-        set(v) = sp.edit { putString("camera_report", v) }
+    fun cameraReport(texts: Texts) = describeReport(sp.getString("camera_report", "")!!, texts)
 
     fun cameraSizes(): List<Size> =
         sp.getString("sizes_$activeCamera", "")!!.lines().mapNotNull(::parseSize)
@@ -60,16 +58,13 @@ class Prefs(context: Context) {
     fun rememberCamera(device: UsbDevice, sizes: List<Size>) {
         val unique = sizes.distinctBy(::sizeKey).sortedWith(LARGEST_FIRST)
         val native = unique.firstOrNull()
-        val name = device.productName ?: "USB camera"
+        val name = device.productName ?: context.getString(R.string.usb_camera)
         sp.edit {
             putString("sizes_${deviceId(device)}", unique.joinToString("\n", transform = ::encodeSize))
             putString("name_${deviceId(device)}", name)
-            putString("camera_report", buildString {
-                append(name)
-                device.manufacturerName?.let { append(" by $it") }
-                append(" (${deviceId(device)})")
-                if (native != null) append(", max ${native.width}×${native.height}, ${unique.size} modes")
-            })
+            putString("camera_report", listOf(name, device.manufacturerName.orEmpty(), deviceId(device),
+                native?.let { "${it.width}×${it.height}" }.orEmpty(), unique.size.toString())
+                .joinToString("\t") { it.replace('\t', ' ') })
         }
     }
 
@@ -100,7 +95,17 @@ class Prefs(context: Context) {
             UVCCamera.UVC_VS_FRAME_UNCOMPRESSED -> "YUV"
             else -> "type $type"
         }
-        fun sizeLabel(s: Size) = "${s.width} × ${s.height}  ·  ${formatName(s.type)}  ·  up to ${fpsOf(s).max()} fps"
+        fun sizeLabel(s: Size, texts: Texts) =
+            texts.get(R.string.size_label, "${s.width} × ${s.height}", formatName(s.type), fpsOf(s).max())
+
+        fun describeReport(saved: String, texts: Texts): String {
+            val parts = saved.split("\t")
+            if (parts.size != 5) return saved
+            val (name, maker, id, largest, modes) = parts
+            val camera = if (maker.isEmpty()) name else texts.get(R.string.report_by, name, maker)
+            if (largest.isEmpty()) return "$camera ($id)"
+            return "$camera ($id), ${texts.get(R.string.report_max, largest)}, ${texts.count(R.plurals.mode_count, modes.toIntOrNull() ?: 0)}"
+        }
 
         fun encodeSize(s: Size) = "${sizeKey(s)}|${fpsOf(s).joinToString(",")}"
 

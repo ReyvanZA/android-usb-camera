@@ -60,7 +60,7 @@ class GalleryActivity : AppCompatActivity() {
                 items = list
                 adapter.notifyDataSetChanged()
                 empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                supportActionBar?.subtitle = "${list.count { !it.isVideo }} photos · ${list.count { it.isVideo }} videos"
+                supportActionBar?.subtitle = texts.count(R.plurals.photo_count, list.count { !it.isVideo }) + " · " + texts.count(R.plurals.video_count, list.count { it.isVideo })
             }
         }
     }
@@ -69,7 +69,7 @@ class GalleryActivity : AppCompatActivity() {
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, item.mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { startActivity(view) } catch (e: Exception) {
-            Toast.makeText(this, "No app found to open this", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.gallery_no_app_open, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -77,24 +77,24 @@ class GalleryActivity : AppCompatActivity() {
         val send = Intent(Intent.ACTION_SEND).setType(item.mime)
             .putExtra(Intent.EXTRA_STREAM, item.uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try { startActivity(Intent.createChooser(send, "Share")) } catch (e: Exception) {
-            Toast.makeText(this, "No app found to share this", Toast.LENGTH_SHORT).show()
+        try { startActivity(Intent.createChooser(send, getString(R.string.action_share))) } catch (e: Exception) {
+            Toast.makeText(this, R.string.gallery_no_app_share, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun confirmDelete(item: Gallery.Item) {
         AlertDialog.Builder(this)
-            .setMessage(if (item.isVideo) "Delete this video?" else "Delete this photo?")
-            .setPositiveButton("Delete") { _, _ ->
+            .setMessage(if (item.isVideo) R.string.gallery_delete_video else R.string.gallery_delete_photo)
+            .setPositiveButton(R.string.action_delete) { _, _ ->
                 try {
                     contentResolver.delete(item.uri, null, null)
                 } catch (e: SecurityException) {
                     val asked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException &&
                         runCatching { startIntentSenderForResult(e.userAction.actionIntent.intentSender, 1, null, 0, 0, 0) }.isSuccess
-                    if (!asked) Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()
+                    if (!asked) Toast.makeText(this, R.string.gallery_delete_failed, Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Log.w(TAG, "delete failed", e)
-                    Toast.makeText(this, "Couldn't delete it", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.gallery_delete_failed, Toast.LENGTH_SHORT).show()
                 }
                 load()
             }
@@ -126,7 +126,7 @@ class GalleryActivity : AppCompatActivity() {
             h.itemView.setOnClickListener { open(item) }
             h.itemView.setOnLongClickListener {
                 AlertDialog.Builder(this@GalleryActivity)
-                    .setItems(arrayOf("Open", "Share", "Delete")) { _, which ->
+                    .setItems(arrayOf(getString(R.string.action_open), getString(R.string.action_share), getString(R.string.action_delete))) { _, which ->
                         when (which) { 0 -> open(item); 1 -> share(item); 2 -> confirmDelete(item) }
                     }.show()
                 true

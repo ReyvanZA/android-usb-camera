@@ -1,9 +1,9 @@
 package com.greenlight.usbcam.remote
 
+import com.greenlight.usbcam.R
 import com.greenlight.usbcam.ptp.Choice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BracketTest {
@@ -54,9 +54,9 @@ class BracketTest {
     }
 
     @Test fun explainsWhyBracketingIsUnavailable() {
-        assertTrue(Bracket.unavailable("M", true).contains("fixed ISO"))
-        assertTrue(Bracket.unavailable("M", false).contains("Bulb"))
-        assertTrue(Bracket.unavailable("P", false).contains("exposure compensation"))
+        assertEquals(R.string.bracket_needs_iso, Bracket.unavailable("M", true))
+        assertEquals(R.string.bracket_needs_shutter, Bracket.unavailable("M", false))
+        assertEquals(R.string.bracket_unavailable, Bracket.unavailable("P", false))
     }
 
     @Test fun timeoutCoversTheLongestBracketedExposure() {

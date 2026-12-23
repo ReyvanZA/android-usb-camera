@@ -1,17 +1,18 @@
 package com.greenlight.usbcam
 
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import com.serenegiant.usb.UVCControl
 
 class SliderControl(
-    val key: String, val label: String, val min: Int, val max: Int,
+    val key: String, @StringRes val label: Int, val min: Int, val max: Int,
     val get: () -> Int, val set: (Int) -> Unit, val reset: () -> Unit,
 ) {
     fun percent(v: Int = get()) = ((v - min) * 100f / (max - min)).toInt()
 }
 
 class ToggleControl(
-    val key: String, val label: String,
+    val key: String, @StringRes val label: Int,
     val get: () -> Boolean, val set: (Boolean) -> Unit, val reset: () -> Unit,
 )
 
@@ -22,41 +23,41 @@ class CameraControls(private val ctrl: UVCControl, private val sp: SharedPrefere
     var powerline: SliderControl? = null; private set
 
     init {
-        toggle("ae", "Auto exposure", { ctrl.updateAutoExposureModeLimit() != null && ctrl.isAutoExposureModeEnable },
+        toggle("ae", R.string.auto_exposure, { ctrl.updateAutoExposureModeLimit() != null && ctrl.isAutoExposureModeEnable },
             { ctrl.isExposureTimeAuto }, { ctrl.setExposureTimeAuto(it) }, { ctrl.resetAutoExposureMode() })
-        toggle("af", "Auto focus", { ctrl.updateFocusAutoLimit() != null && ctrl.isFocusAutoEnable },
+        toggle("af", R.string.auto_focus, { ctrl.updateFocusAutoLimit() != null && ctrl.isFocusAutoEnable },
             { ctrl.focusAuto }, { ctrl.setFocusAuto(it) }, { ctrl.resetFocusAuto() })
-        toggle("awb", "Auto white balance", { ctrl.updateWhiteBalanceAutoLimit() != null && ctrl.isWhiteBalanceAutoEnable },
+        toggle("awb", R.string.auto_white_balance, { ctrl.updateWhiteBalanceAutoLimit() != null && ctrl.isWhiteBalanceAutoEnable },
             { ctrl.whiteBalanceAuto }, { ctrl.setWhiteBalanceAuto(it) }, { ctrl.resetWhiteBalanceAuto() })
 
-        slider("exposure", "Exposure", { ctrl.isExposureTimeAbsoluteEnable }, { ctrl.updateExposureTimeAbsoluteLimit() },
+        slider("exposure", R.string.exposure, { ctrl.isExposureTimeAbsoluteEnable }, { ctrl.updateExposureTimeAbsoluteLimit() },
             { ctrl.exposureTimeAbsolute }, { ctrl.setExposureTimeAbsolute(it) }, { ctrl.resetExposureTimeAbsolute() })
-        slider("focus", "Focus", { ctrl.isFocusAbsoluteEnable }, { ctrl.updateFocusAbsoluteLimit() },
+        slider("focus", R.string.focus, { ctrl.isFocusAbsoluteEnable }, { ctrl.updateFocusAbsoluteLimit() },
             { ctrl.focusAbsolute }, { ctrl.setFocusAbsolute(it) }, { ctrl.resetFocusAbsolute() })
-        slider("wb", "White balance", { ctrl.isWhiteBalanceEnable }, { ctrl.updateWhiteBalanceLimit() },
+        slider("wb", R.string.white_balance, { ctrl.isWhiteBalanceEnable }, { ctrl.updateWhiteBalanceLimit() },
             { ctrl.whiteBalance }, { ctrl.setWhiteBalance(it) }, { ctrl.resetWhiteBalance() })
-        slider("brightness", "Brightness", { ctrl.isBrightnessEnable }, { ctrl.updateBrightnessLimit() },
+        slider("brightness", R.string.brightness, { ctrl.isBrightnessEnable }, { ctrl.updateBrightnessLimit() },
             { ctrl.brightness }, { ctrl.setBrightness(it) }, { ctrl.resetBrightness() })
-        slider("contrast", "Contrast", { ctrl.isContrastEnable }, { ctrl.updateContrastLimit() },
+        slider("contrast", R.string.contrast, { ctrl.isContrastEnable }, { ctrl.updateContrastLimit() },
             { ctrl.contrast }, { ctrl.setContrast(it) }, { ctrl.resetContrast() })
-        slider("saturation", "Saturation", { ctrl.isSaturationEnable }, { ctrl.updateSaturationLimit() },
+        slider("saturation", R.string.saturation, { ctrl.isSaturationEnable }, { ctrl.updateSaturationLimit() },
             { ctrl.saturation }, { ctrl.setSaturation(it) }, { ctrl.resetSaturation() })
-        slider("sharpness", "Sharpness", { ctrl.isSharpnessEnable }, { ctrl.updateSharpnessLimit() },
+        slider("sharpness", R.string.sharpness, { ctrl.isSharpnessEnable }, { ctrl.updateSharpnessLimit() },
             { ctrl.sharpness }, { ctrl.setSharpness(it) }, { ctrl.resetSharpness() })
-        slider("gamma", "Gamma", { ctrl.isGammaEnable }, { ctrl.updateGammaLimit() },
+        slider("gamma", R.string.gamma, { ctrl.isGammaEnable }, { ctrl.updateGammaLimit() },
             { ctrl.gamma }, { ctrl.setGamma(it) }, { ctrl.resetGamma() })
-        slider("hue", "Hue", { ctrl.isHueEnable }, { ctrl.updateHueLimit() },
+        slider("hue", R.string.hue, { ctrl.isHueEnable }, { ctrl.updateHueLimit() },
             { ctrl.hue }, { ctrl.setHue(it) }, { ctrl.resetHue() })
-        slider("gain", "Gain", { ctrl.isGainEnable }, { ctrl.updateGainLimit() },
+        slider("gain", R.string.gain, { ctrl.isGainEnable }, { ctrl.updateGainLimit() },
             { ctrl.gain }, { ctrl.setGain(it) }, { ctrl.resetGain() })
-        slider("backlight", "Backlight compensation", { ctrl.isBacklightCompEnable }, { ctrl.updateBacklightCompLimit() },
+        slider("backlight", R.string.backlight, { ctrl.isBacklightCompEnable }, { ctrl.updateBacklightCompLimit() },
             { ctrl.backlightComp }, { ctrl.setBacklightComp(it) }, { ctrl.resetBacklightComp() })
-        slider("zoom_hw", "Camera zoom", { ctrl.isZoomAbsoluteEnable }, { ctrl.updateZoomAbsoluteLimit() },
+        slider("zoom_hw", R.string.camera_zoom, { ctrl.isZoomAbsoluteEnable }, { ctrl.updateZoomAbsoluteLimit() },
             { ctrl.zoomAbsolute }, { ctrl.setZoomAbsolute(it) }, { ctrl.resetZoomAbsolute() })
 
         safe("anti-flicker") {
             if (ctrl.updatePowerlineFrequencyLimit() != null && ctrl.isPowerlineFrequencyEnable) {
-                powerline = saved(SliderControl("powerline", "Anti-flicker", 0, 2,
+                powerline = saved(SliderControl("powerline", R.string.anti_flicker, 0, 2,
                     { ctrl.powerlineFrequency }, { ctrl.powerlineFrequency = it }, { ctrl.resetPowerlineFrequency() }))
             }
         }
@@ -76,7 +77,7 @@ class CameraControls(private val ctrl: UVCControl, private val sp: SharedPrefere
         (sliders + listOfNotNull(powerline)).forEach { safe("reset ${it.key}") { it.reset() } }
     }
 
-    private fun toggle(key: String, label: String, supported: () -> Boolean,
+    private fun toggle(key: String, @StringRes label: Int, supported: () -> Boolean,
                        get: () -> Boolean, set: (Boolean) -> Unit, reset: () -> Unit) = safe("camera control $key") {
         if (!supported()) return@safe
         toggles += ToggleControl(key, label, get,
@@ -84,7 +85,7 @@ class CameraControls(private val ctrl: UVCControl, private val sp: SharedPrefere
             reset = { reset(); sp.edit().remove(prefix + key).apply() })
     }
 
-    private fun slider(key: String, label: String, supported: () -> Boolean, limits: () -> IntArray?,
+    private fun slider(key: String, @StringRes label: Int, supported: () -> Boolean, limits: () -> IntArray?,
                        get: () -> Int, set: (Int) -> Unit, reset: () -> Unit) = safe("camera control $key") {
         val l = limits() ?: return@safe
         if (!supported() || l.size < 2 || l[1] <= l[0]) return@safe

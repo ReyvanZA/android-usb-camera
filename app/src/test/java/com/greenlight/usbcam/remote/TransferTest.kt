@@ -59,7 +59,7 @@ class TransferTest {
         assertTrue(Transfer.fits(60L shl 20, heap))
         assertFalse(Transfer.fits(600L shl 20, heap))
         assertFalse(Transfer.fits(0xFFFFFFFFL, heap))
-        assertEquals("600 MB", Transfer.megabytes(600L shl 20))
+        assertEquals(600L, Transfer.megabytes(600L shl 20))
     }
 
     @Test fun keysRoundTrip() {
