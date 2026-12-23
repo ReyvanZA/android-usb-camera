@@ -32,9 +32,9 @@ USB host API (works without the phone maker's external-camera support).
 - Keep screen awake (default on), show/hide camera info.
 
 ## Capture tools (0.10.0, stopwatch icon)
-- Timer and time-lapse: delay, number of photos (0 = until stopped), interval start to start (ShotSeries). The shutter button starts and stops it. Three failed photos in a row end it. Runs only while the screen or the small window shows; the screen is kept on.
+- Timer and time-lapse: presets Single, Self-timer 10 s and Time-lapse; delay, number of photos (0 = until stopped), interval start to start (ShotSeries). The shutter button starts and stops it. Three failed photos in a row end it. Runs only while the screen or the small window shows; the screen is kept on.
 - Motion capture: photo, or video until nothing moved for N seconds (MotionDetector compares 160-pixel greyscale frames four times a second and subtracts the overall brightness change; MotionRule decides). It never stops a video started by hand.
-- Show on another device: MJPEG over HTTP (StreamServer), up to 1280 pixels wide and about 12 frames a second, no sound, port 8080 or a free one. Listens only on the Wi-Fi, hotspot, Ethernet or USB tethering address, never on mobile data or a VPN. The address contains a random 10-character key that changes each start; anything else gets 404. At most 8 connections. Not encrypted. No internet streaming (YouTube, Twitch).
+- Show on another device: MJPEG over HTTP (StreamServer), up to 1280 pixels wide and about 12 frames a second, no sound, port 8080 or a free one. Listens only on the Wi-Fi, hotspot, Ethernet or USB tethering address, never on mobile data or a VPN. The address contains a random 10-character key that changes each start; anything else gets 404. At most 8 connections. Stops with a message when that network address is gone. Not encrypted. No internet streaming (YouTube, Twitch).
 - Cast: opens Android's cast settings.
 - Picture-in-picture: from the tools, or on leaving the app (setting, default off). In the small window the shared picture has the window's lower resolution.
 - Grid (thirds, centre cross), level (phone gravity sensor), focus peaking (3 strengths), zebra (from 70-100% brightness), drawn by AssistView over the preview only.
@@ -55,7 +55,7 @@ USB host API (works without the phone maker's external-camera support).
 ## About
 - Settings → About shows the version, the author credit and the license (tap to open the repository or the license text).
 
-## Camera remote (PTP stills cameras), new in 0.8.0
+## Camera remote (PTP stills cameras)
 - The app always starts on the main screen. When a stills camera is plugged in (USB mode PTP / PC Remote) the main screen opens the remote; it can also be opened from the camera icon on the main screen. Back (top left) returns to the main screen.
 - Log screen (document icon next to the settings icon on both screens): app log with USB device and endpoint details and every PTP command, with Refresh / Copy / Share / Clear.
 - Canon EOS, Nikon, Sony Alpha, Fujifilm (X and GFX bodies with USB tether shooting), Panasonic Lumix (PC Tether bodies) and Olympus OM-D / OM System get their own protocols; any other PTP camera (Leica, older bodies of the brands above) gets standard PTP (settings + shutter).
@@ -102,22 +102,26 @@ The Android project is in `android/`; the classes below are in `android/app/src/
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
 - CameraControls (+Sheet): camera adjustments and their per-camera storage.  Prefs: all saved settings.
 - PhotoProcessor: sharpness score, sharpening and printed date.  MediaTags: EXIF / MP4 rotation, time and location.
-- CaptureTools (+ToolsSheet): timer, motion, sharing and picture aids.  FrameTap: small preview frames for them.  FocusAid: peaking and zebra.
+- CaptureTools (+ToolsSheet): timer, motion, sharing and picture aids.  ShotSeries: timer and time-lapse steps.  Motion: movement detection and its rules.  FrameTap: small preview frames for them.  FocusAid: peaking and zebra.  AssistView: draws grid, level, peaking and zebra.  LevelSensor: phone tilt.
+- StreamServer: the MJPEG server for other devices.  ShutterKeys: volume keys and Bluetooth clickers.  LocationTagger: position for photos and videos.
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
+- SettingsActivity: settings screen.  LogActivity / AppLog: log screen and its contents.  MiniMapView: position square.
 - Util: shared helpers (error messages, insets, file naming).
 - ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),
   CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver (+SonyStepper) /
   FujiDriver / PanasonicDriver / OlympusDriver / PentaxDriver.
-- remote/: Remote (session, camera thread, live view, programs), Program, Bracket, RemoteActivity, RemoteService.
+- remote/: Remote (session, camera thread, live view, programs), Program, Bracket, Transfer (copying photos), Histogram (+View),
+  KeepAwake (wake lock), LinkHealth (lost connection), RemoteActivity, RemoteService.
 
 ## Build and tests
-- `android/build.sh` is the release pipeline: JVM unit tests, Android lint (errors fail the build),
+- `android/build.sh` is the checked debug build: JVM unit tests, Android lint (errors fail the build),
   debug build signed with android/signing/debug.keystore, then checks the APK signature matches that key,
   the version name and minSdk 26, and copies usbcam-<version>.apk and the source tarball to the
   output folder (dist/ or $OUT). It refuses to overwrite an existing version (bump versionName/versionCode first).
-- Unit tests (android/app/src/test, plain JUnit, no device): PTP data parsing, Canon/Sony value decoding and
-  Canon event parsing, exposure labels, timer programs and bracketing, preview pan maths, saved
-  camera modes and mode picking, sharpening/sharpness maths, error messages.
+- Unit tests (android/app/src/test, plain JUnit, no device): PTP data parsing, value decoding for every camera brand,
+  Canon event parsing, Sony stepping, exposure labels, timer programs and bracketing, capture tools (series, motion, shutter keys,
+  level, peaking and zebra), the sharing server over real local connections, preview pan maths, saved camera modes and mode picking,
+  sharpening/sharpness maths, histogram, photo transfer, translations, error messages.
 - Leak checks: `android/leakcheck.sh` (run first by build.sh) fails if a key, keystore, signing file, local.properties, APK,
   password, token, email address, machine path or code comment is in the repository. LeakGuardTest scans the
   sources so every receiver, executor, wake lock, logcat process, Remote listener, USB connection, media object

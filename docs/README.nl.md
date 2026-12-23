@@ -19,6 +19,8 @@
 | Contrast van een USB-videocamera aanpassen | Timelapse met een Nikon D70s |
 |---|---|
 | ![Contrast van een USB-videocamera aanpassen](screenshots/adjust-nl.webp) | ![Timelapse met een Nikon D70s](screenshots/remote-nl.webp) |
+| **Opnamehulpmiddelen** | **Timelapse met rasterlijnen, waterpas en focus peaking** |
+| ![Opnamehulpmiddelen](screenshots/tools-nl.webp) | ![Timelapse met rasterlijnen, waterpas en focus peaking](screenshots/aids-nl.webp) |
 
 <sub>De schermen zijn gemaakt op basis van de lay-outs van de app. De bloem en het meer zijn illustraties, geen foto's die met de app zijn gemaakt.</sub>
 
@@ -78,6 +80,7 @@ Installeer voor een update het nieuwe bestand over de oude versie heen. Je inste
 
 ## Snel aan de slag
 - **USB-videocamera:** sluit de camera aan, tik op **OK** als Android om USB-toegang vraagt en het beeld verschijnt. De witte knop maakt een foto, de rode knop neemt video op.
+- **Opnamehulpmiddelen:** tik rechtsboven op het stopwatchpictogram voor de timer, timelapse, opname bij beweging, beeld op een ander apparaat, het kleine venster en de beeldhulpmiddelen.
 - **Fotocamera:** stel de USB-modus in zoals in de tabel hierboven, zet de camera aan en sluit hem aan. De app opent vanzelf het scherm **Camera-afstandsbediening**. Tik op een instelling om die te wijzigen, of op de programmaknop om een timelapse of een andere reeks in te stellen.
 
 Reageert de camera niet? Zet hem uit, wacht 5 seconden, zet hem weer aan en sluit hem opnieuw aan.

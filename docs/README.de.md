@@ -19,6 +19,8 @@
 | Kontrast einer USB-Videokamera anpassen | Zeitraffer mit einer Nikon D70s |
 |---|---|
 | ![Kontrast einer USB-Videokamera anpassen](screenshots/adjust-de.webp) | ![Zeitraffer mit einer Nikon D70s](screenshots/remote-de.webp) |
+| **Aufnahmewerkzeuge** | **Zeitraffer mit Gitterlinien, Wasserwaage und Fokus-Peaking** |
+| ![Aufnahmewerkzeuge](screenshots/tools-de.webp) | ![Zeitraffer mit Gitterlinien, Wasserwaage und Fokus-Peaking](screenshots/aids-de.webp) |
 
 <sub>Die Bildschirme sind aus den Layouts der App gerendert. Die Blume und der See sind Illustrationen und keine mit der App aufgenommenen Fotos.</sub>
 
@@ -78,6 +80,7 @@ Zum Aktualisieren installierst du einfach die neue Datei. Sie ersetzt die alte V
 
 ## Schnellstart
 - **USB-Videokamera:** Kamera anschließen, bei der USB-Abfrage von Android auf **OK** tippen, und das Bild erscheint. Die weiße Taste macht ein Foto, die rote Taste nimmt ein Video auf.
+- **Aufnahmewerkzeuge:** Tippe oben rechts auf das Stoppuhr-Symbol. Dort findest du Timer, Zeitraffer, Aufnahme bei Bewegung, die Anzeige auf einem anderen Gerät, das kleine Fenster und die Bildhilfen.
 - **Fotokamera:** Stelle den USB-Modus wie in der Tabelle oben ein, schalte die Kamera ein und schließe sie an. Die App öffnet die **Kamera-Fernsteuerung** von selbst. Tippe auf eine Einstellung, um sie zu ändern, oder auf die Programmtaste, um einen Zeitraffer oder eine andere Serie einzurichten.
 
 Wenn die Kamera nicht antwortet, schalte sie aus, warte 5 Sekunden, schalte sie wieder ein und schließe sie erneut an.

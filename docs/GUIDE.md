@@ -38,7 +38,7 @@ Every button and setting in the app. For a short introduction, see the [README](
 ### Updating
 Install the new APK over the old one; settings and photos are kept.
 
-If Android says **"App not installed"** or **"package conflicts with an existing package"**, the new APK was signed with a different key from the one on the phone (this happens once, going from 0.7.x to 0.8.x). Uninstall USB Cam first, then install the new version. Photos and videos stay in the gallery; app settings are reset.
+If Android says **"App not installed"** or **"package conflicts with an existing package"**, the APK was signed with a different key from the one on the phone. This happens once if you have version 0.8.17 or an app you built yourself: uninstall USB Cam first, then install the new version. Photos and videos stay in the gallery; app settings are reset. Version 0.7.1 and all releases from 0.9.2 on share the same key and update in place.
 
 ### Permissions the app asks for
 - **USB device access**, each time a new camera is plugged in. Tick "Open USB Cam when this device is connected" so it opens straight away next time.
@@ -57,6 +57,8 @@ The app is in English, German, French, Spanish, Dutch and Simplified Chinese, an
 2. Android asks whether USB Cam may use the device: tap **OK**. USB Cam opens and shows the picture full screen at the camera's highest resolution.
 3. The first time a new camera is used, USB Cam reads the modes it supports and reopens it at the best one. This takes a second or two.
 
+With two video cameras on a USB hub, the one in use keeps the screen. The other takes over when you unplug the first.
+
 ![Main screen with a camera connected](screenshots/main.webp)
 
 **Screen layout**
@@ -69,11 +71,11 @@ The app is in English, German, French, Spanish, Dutch and Simplified Chinese, an
 | Right edge | Vertical slider | Zoom 1–4× (pinch works too, double-tap toggles 1×/2×). Drag the picture to pan when zoomed; the small square top-left shows where you are |
 | Right edge | Rotate | Turns the picture 90°. Photos and videos are saved the same way round |
 | Right edge | Fit / fill | Show the whole picture, or fill the screen |
+| Top right | Camera icon | Opens the camera remote |
+| Top right | Stopwatch icon | **Capture tools**: timer, motion capture, showing the picture on another device, small window, grid, level, focus peaking and zebra. See [below](#capture-tools) |
 | Top right | Sliders icon | **Camera adjustments**: exposure, focus, white balance, brightness, contrast, gain, anti-flicker and more (only what the camera supports). Tap one to adjust it full screen by dragging left/right; **Reset** and **Done** at the bottom. Saved per camera |
 | Top right | Document icon | The log, see [below](#sending-a-log-when-something-goes-wrong) |
-| Top right | Gear | **Settings**: resolution and frame rate, photo quality, anti-blur (best of 1/3/5 shots), sharpening, video bitrate, video sound, mirror, keep screen on |
-| Top right | Stopwatch icon | **Capture tools**: timer, motion capture, showing the picture on another device, small window, grid, level, focus peaking and zebra. See [below](#capture-tools) |
-| Top right | Camera icon | Opens the camera remote |
+| Top right | Gear | **Settings**: resolution and frame rate, mirror, photo quality, anti-blur (best of 1/3/5 shots), sharpening, date and location, video bitrate and sound, copying photos from a stills camera, volume keys, small window, keep screen awake, show camera info |
 
 Tips
 - **Blurry photos?** Settings → Anti-blur takes 3 or 5 shots and keeps the sharpest. Sharpening adds extra crispness.
@@ -82,17 +84,21 @@ Tips
 - If you leave the app while recording, it finishes saving the video before releasing the camera.
 
 ### Capture tools
-Tap the stopwatch icon at the top right.
+Tap the stopwatch icon at the top right. Scroll the list for zebra and the level.
 
-- **Timer and time-lapse**: set a delay, a number of photos (0 = until you stop) and the seconds between them, then press the shutter button. The button shows **STOP** while it runs. The screen stays on; if you leave the app or lock the phone, the series ends, except in the small window.
+![The capture tools list](screenshots/tools-en.webp)
+
+- **Timer and time-lapse**: pick **Single**, **Self-timer 10 s** or **Time-lapse**, or set your own delay, number of photos (0 = until you stop) and seconds between them, then press the shutter button. The button shows **STOP** while it runs, and the progress is at the top left. Three failed photos in a row end the series. The screen stays on; if you leave the app or lock the phone, the series ends, except in the small window.
 - **Motion capture**: takes a photo, or records a video, when something in the picture moves. Changes in light alone are ignored. A video stops after the number of seconds without movement that you choose.
-- **Show on another device**: gives a web address to open in a browser on a computer, tablet or TV on the same Wi-Fi network, or on a device connected to your hotspot. Programs that accept an MJPEG address, such as OBS or VLC, can use the same address with `stream` added at the end. There is no sound. The connection isn't encrypted, so use it on networks you trust. The address is new each time, and sharing stops when you leave the app.
+- **Show on another device**: gives a web address to open in a browser on a computer, tablet or TV on the same Wi-Fi network, or on a device connected to your hotspot. Programs that accept an MJPEG address, such as OBS or VLC, can use the same address with `stream` added at the end. There is no sound. The connection isn't encrypted, so use it on networks you trust. The address is new each time. Sharing stops when you leave the app or when the phone loses that network.
 - **Cast the whole screen**: opens the phone's own casting settings (Smart View on Samsung).
 - **Small window**: keeps the picture over other apps. To get it each time you press Home, switch on Settings → **Small window when you leave the app**.
 - **Grid lines**, **Focus peaking** (red edges where the picture is sharp) and **Zebra** (stripes on parts that are too bright). These show on screen only and are never in the photo.
-- **Level**: shows how straight the phone is, so it helps only when the camera is fixed to the phone.
+- **Level**: shows how straight the phone is, so it helps only when the camera is fixed to the phone. The line turns green when it is straight.
 
-**Volume keys and Bluetooth clickers** press the shutter button, also in the camera remote. Settings → **Volume keys and Bluetooth shutter** changes this to video, or back to normal volume.
+![A time-lapse running with grid lines, level and focus peaking](screenshots/aids-en.webp)
+
+**Volume keys and Bluetooth clickers** press the shutter button, also in the camera remote. Connecting a clicker doesn't interrupt a recording or a time-lapse. Settings → **Volume keys and Bluetooth shutter** changes this to video, or back to normal volume.
 
 **Location and date**: every photo stores the time it was taken. Under Settings → Photos you can also print the date on the picture, and save the phone's location in photos and videos. JPEG photos copied from a stills camera get the location too, unless the camera already added its own.
 
@@ -113,7 +119,7 @@ If it says it couldn't talk to the camera: switch the camera **off, wait 5 secon
 |---|---|---|
 | Middle | Live view or last shot | Live view (Canon EOS, Nikon, Sony, Fujifilm, Panasonic and Olympus bodies that have it, with fps; untested, see below). On cameras without live view, each new photo is shown full screen as a review |
 | Bottom, above the shutter | Settings chips | Mode, shutter speed, aperture, ISO, exposure compensation, white balance, focus mode. Tap one to pick a value; greyed out when the camera's dial controls it |
-| Bottom centre | Shutter | Takes a picture with the current program. With the camera on **Bulb** and the *Single* program, tap once to open the shutter and again to close it |
+| Bottom centre | Shutter | Takes a picture with the current program. With the camera on **Bulb** and the *Single* program, tap once to open the shutter and again to close it. Shows **STOP** while a program runs |
 | Right of the shutter | Program | Pick or edit a shooting program (below) |
 | Bottom left | Last shot | Thumbnail of the newest photo |
 | Top right | Histogram | Brightness or RGB histogram from live view or the last shot, with clipping warnings. Tap to cycle brightness / RGB / hidden |
