@@ -30,7 +30,7 @@
     <string name="action_refresh">Vernieuwen</string>
     <string name="action_copy">Kopiëren</string>
     <string name="action_clear">Wissen</string>
-    <string name="action_reset">Herstellen</string>
+    <string name="action_reset">Resetten</string>
     <string name="action_done">"Klaar  ✓"</string>
     <string name="action_stop">Stoppen</string>
     <string name="all_adjustments">"‹  Alle aanpassingen"</string>
@@ -48,7 +48,7 @@
     <string name="log_share">Logboek delen</string>
     <string name="log_share_failed">Logboek delen is niet gelukt</string>
     <string name="pref_camera">Camera</string>
-    <string name="pref_camera_named">Camera: %1$s (onthouden voor deze camera)</string>
+    <string name="pref_camera_named">Camera: %1$s (bewaard voor deze camera)</string>
     <string name="pref_picture">Beeld</string>
     <string name="pref_photos">Foto\'s</string>
     <string name="pref_video">Video</string>
@@ -79,7 +79,7 @@
     <string name="keep_awake">Scherm aan houden</string>
     <string name="keep_awake_summary">Voorkomt dat de telefoon in slaapstand gaat zolang de app open is</string>
     <string name="show_info">Camera-info tonen</string>
-    <string name="show_info_summary">Cameranaam en resolutie op het voorbeeld</string>
+    <string name="show_info_summary">Cameranaam en resolutie in het camerabeeld</string>
     <string name="last_camera">Laatste camera</string>
     <string name="last_camera_none">Nog geen camera aangesloten</string>
     <string name="version">Versie %1$s</string>
@@ -105,7 +105,7 @@
     <string name="anti_flicker_mains">Antiflikkering (netfrequentie)</string>
     <string name="adjust_saved">Wordt voor deze camera bewaard en de volgende keer hersteld.</string>
     <string name="adjust_none">Deze camera heeft geen instelbare regelaars.</string>
-    <string name="adjust_reset_all">Alles terug naar camerastandaard</string>
+    <string name="adjust_reset_all">Alles terugzetten naar standaardwaarden van de camera</string>
     <string name="adjust_row">"%1$s   %2$d%%   ›"</string>
     <string name="adjust_live">"%1$s: %2$d%%   ·   sleep ergens naar links of rechts"</string>
     <string name="no_usb_host">Deze telefoon ondersteunt geen USB-apparaten (USB-host / OTG) en kan dus geen USB-camera gebruiken.</string>
@@ -131,7 +131,7 @@
     <string name="no_recordable_size">Deze telefoon kan met geen enkele resolutie van deze camera video opnemen.</string>
     <string name="too_high_title">Resolutie te hoog voor video</string>
     <string name="too_high_text">Deze telefoon kan geen video opnemen in %1$s. De camera op %2$s zetten en de opname starten?\n\nFoto\'s krijgen dan ook het nieuwe formaat. Je kunt dit terugzetten onder Camera-aanpassingen › Resolutie en beeldsnelheid.</string>
-    <string name="switch_and_record">Omzetten en opnemen</string>
+    <string name="switch_and_record">Overschakelen en opnemen</string>
     <string name="camera_not_ready">Camera is nog niet klaar</string>
     <string name="stop_recording_first">Stop eerst de opname</string>
     <string name="no_resolutions">Deze camera heeft geen resoluties doorgegeven</string>
@@ -181,8 +181,8 @@
     <string name="ptp_mode_change_failed">wisselen van stand mislukt</string>
     <string name="ptp_setting_not_supported">instelling niet ondersteund</string>
     <string name="bracket_needs_iso">bracketing in M vereist een vaste ISO-waarde: met Auto ISO heft de camera elke wijziging van de sluitertijd weer op</string>
-    <string name="bracket_needs_shutter">bracketing in M vereist een sluitertijd die de telefoon kan wijzigen (niet Bulb)</string>
-    <string name="bracket_unavailable">bracketing vereist een sluitertijd of belichtingscompensatie die de telefoon van de camera mag wijzigen</string>
+    <string name="bracket_needs_shutter">bracketing in M vereist een sluitertijd die vanaf de telefoon te wijzigen is (niet Bulb)</string>
+    <string name="bracket_unavailable">bracketing werkt alleen als de camera toestaat dat de telefoon de sluitertijd of de belichtingscompensatie wijzigt</string>
     <string name="no_usb_seen">De telefoon ziet geen USB-apparaat. Controleer de OTG-adapter of kabel en of de camera aanstaat.</string>
     <string name="usb_seen">USB-apparaten die de telefoon ziet:</string>
     <string name="usb_device_line">%1$s (%2$s, klasse %3$d, interfaces %4$s)</string>
@@ -202,7 +202,7 @@
     <string name="histogram_luma">Histogram: helderheid</string>
     <string name="histogram_rgb">Histogram: rood, groen, blauw</string>
     <string name="histogram_show">Histogram tonen</string>
-    <string name="histogram_show_rgb">Histogram: rood, groen, blauw tonen</string>
+    <string name="histogram_show_rgb">Histogram: toon rood, groen en blauw</string>
     <string name="histogram_hide">Histogram verbergen</string>
     <string name="focus_fail">Als scherpstellen mislukt: %1$s</string>
     <string name="focus_fail_shoot">toch opnemen (handmatig scherpstellen)</string>
@@ -212,7 +212,7 @@
     <string name="transfer_changed">Overzetten naar telefoon: %1$s</string>
     <string name="transfer_all">JPEG en RAW</string>
     <string name="transfer_jpeg">alleen JPEG</string>
-    <string name="transfer_off">uit (foto\'s blijven op de kaart van de camera)</string>
+    <string name="transfer_off">uit (foto\'s blijven op de geheugenkaart van de camera)</string>
     <string name="menu_gallery">Galerij</string>
     <string name="about_camera">Over deze camera</string>
     <string name="menu_video_screen">USB-videocamerascherm</string>
@@ -274,7 +274,7 @@
     <string name="link_lost">Verbinding met camera verbroken</string>
     <string name="a_file">Een bestand</string>
     <string name="the_photo">de foto</string>
-    <string name="file_too_large">%1$s is te groot om naar de telefoon te kopiëren (%2$d MB) en blijft op de kaart van de camera</string>
+    <string name="file_too_large">%1$s is te groot om naar de telefoon te kopiëren (%2$d MB) en blijft op de geheugenkaart van de camera</string>
     <string name="copy_failed">Kan %1$s niet naar de telefoon kopiëren: %2$s</string>
     <string name="fetch_failed">Kan de foto niet ophalen: %1$s</string>
     <string name="live_view_failed">Livebeeld is niet gestart: %1$s</string>
