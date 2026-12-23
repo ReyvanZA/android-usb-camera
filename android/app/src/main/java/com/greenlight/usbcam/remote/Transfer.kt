@@ -27,8 +27,6 @@ object Transfer {
         else -> R.string.transfer_off
     }
 
-    fun next(mode: Int) = (mode + 1) % 3
-
     fun wants(mode: Int, isJpeg: Boolean) = mode == ALL || (mode == JPEG && isJpeg)
 
     fun isStill(name: String?, format: Int?): Boolean {

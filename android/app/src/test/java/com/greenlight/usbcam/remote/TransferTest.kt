@@ -17,12 +17,6 @@ class TransferTest {
         assertEquals(Transfer.OFF, Transfer.parse(null, false))
     }
 
-    @Test fun cyclesThroughAllModes() {
-        assertEquals(Transfer.JPEG, Transfer.next(Transfer.OFF))
-        assertEquals(Transfer.ALL, Transfer.next(Transfer.JPEG))
-        assertEquals(Transfer.OFF, Transfer.next(Transfer.ALL))
-    }
-
     @Test fun decidesWhichFilesMove() {
         assertFalse(Transfer.wants(Transfer.OFF, true))
         assertTrue(Transfer.wants(Transfer.JPEG, true))

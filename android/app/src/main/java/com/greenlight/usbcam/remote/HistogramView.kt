@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.util.AttributeSet
 import android.view.View
+import com.greenlight.usbcam.R
 
 class HistogramView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
@@ -17,8 +18,12 @@ class HistogramView @JvmOverloads constructor(context: Context, attrs: Attribute
     var histogram: Histogram? = null
         set(v) { field = v; invalidate() }
 
+    init {
+        setBackgroundResource(R.drawable.pill_bg)
+        clipToOutline = true
+    }
+
     private val density = resources.displayMetrics.density
-    private val back = Paint().apply { color = 0x99000000.toInt() }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFFFFF.toInt(); style = Paint.Style.FILL }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * density }
     private val grid = Paint().apply { color = 0x44FFFFFF; strokeWidth = 1f }
@@ -29,7 +34,6 @@ class HistogramView @JvmOverloads constructor(context: Context, attrs: Attribute
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        canvas.drawRect(0f, 0f, w, h, back)
         for (i in 1..3) canvas.drawLine(w * i / 4, 0f, w * i / 4, h, grid)
         val hist = histogram ?: return
         val plotTop = 4f * density

@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="capture_bar">112dp</dimen>
+    <dimen name="capture_span">440dp</dimen>
+</resources>

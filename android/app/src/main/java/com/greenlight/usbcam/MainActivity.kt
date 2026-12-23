@@ -25,16 +25,16 @@ import android.view.ScaleGestureDetector
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import android.view.HapticFeedbackConstants
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.greenlight.usbcam.databinding.ActivityMainBinding
 import com.herohan.uvcapp.CameraException
 import com.herohan.uvcapp.CameraHelper
@@ -101,7 +101,8 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             }
         })
 
-        if (!hasUsbHost) showIdleStatus()
+        setControlsEnabled(false)
+        showIdleStatus()
         if (savedInstanceState == null) openRemoteIfStillsCameraAttached(intent)
     }
 
@@ -132,7 +133,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         if (missing.isEmpty()) startCamera() else permissionLauncher.launch(missing.toTypedArray())
         binding.root.postDelayed({
             if (currentDevice == null) ptpCameraAttached()?.let { ptp ->
-                showStatus(stillsCameraText(ptp)) { openRemote() }
+                showStillsCamera(ptp)
             }
         }, 1000)
     }
@@ -153,13 +154,13 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         val ptp = ptpCameraAttached()
         when {
             !hasUsbHost -> showStatus(getString(R.string.no_usb_host))
-            ptp != null -> showStatus(stillsCameraText(ptp)) { openRemote() }
+            ptp != null -> showStillsCamera(ptp)
             !hasPermission(Manifest.permission.CAMERA) -> showPermissionStatus()
-            else -> showStatus(getString(R.string.no_camera))
+            else -> showStatus(getString(R.string.no_camera) + "\n\n" + getString(R.string.no_camera_hint))
         }
     }
 
-    private fun showPermissionStatus() = showStatus(getString(R.string.camera_permission)) {
+    private fun showPermissionStatus() = showStatus(getString(R.string.camera_permission), R.drawable.ic_remote, getString(R.string.open_app_settings)) {
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
 
@@ -251,6 +252,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     override fun photo(quiet: Boolean, done: (Boolean) -> Unit) = takePhoto(quiet, done)
     override fun startVideo() = startRecording()
     override fun stopVideo() = stopRecording()
+    override fun say(text: String) = toast(text, long = true)
 
     override fun canRecordHere(): Boolean {
         val size = currentSize ?: return false
@@ -315,7 +317,11 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
 
             videoCaptureConfig = videoCaptureConfig.setAudioCaptureEnable(false)
 
-            videoCameraOf(this)?.let { select(this, it) }
+            val found = videoCameraOf(this)
+            if (found != null) {
+                showStatus(getString(R.string.waiting_permission))
+                select(this, found)
+            } else showIdleStatus()
         }
     }
 
@@ -491,7 +497,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
                 runOnUiThread {
                     flash()
                     refreshGalleryThumb()
-                    if (!quiet) toast(getString(R.string.photo_saved, MediaFiles.PHOTO_DIR))
+                    if (!quiet) binding.gallery.announceForAccessibility(getString(R.string.photo_saved, MediaFiles.PHOTO_DIR))
                 }
                 done(null)
             } catch (t: Throwable) {
@@ -525,6 +531,9 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     }
 
     private fun flash() {
+        binding.gallery.scaleX = 0.7f
+        binding.gallery.scaleY = 0.7f
+        binding.gallery.animate().scaleX(1f).scaleY(1f).setDuration(220).start()
         binding.preview.animate().alpha(0.3f).setDuration(60).withEndAction {
             binding.preview.animate().alpha(1f).setDuration(120).start()
         }.start()
@@ -548,7 +557,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         if (fit == null) {
             toast(getString(R.string.no_recordable_size), long = true); return
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.too_high_title)
             .setMessage(getString(R.string.too_high_text, "${size.width}×${size.height}", "${fit.width}×${fit.height}"))
             .setPositiveButton(R.string.switch_and_record) { _, _ ->
@@ -712,7 +721,8 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
 
     private fun updateAdjustLabel() {
         val c = activeControl ?: return
-        binding.adjustLabel.text = getString(R.string.adjust_live, getString(c.label), c.percent(binding.adjustSlider.value.toInt()))
+        binding.adjustLabel.text = getString(R.string.adjust_live, getString(c.label))
+        binding.adjustValue.text = percent(c.percent(binding.adjustSlider.value.toInt()))
     }
 
     private fun exitAdjustMode() {
@@ -727,7 +737,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         if (sizes.isEmpty()) { toast(getString(R.string.no_resolutions)); return }
         val labels = listOf(getString(R.string.highest_native)) + sizes.map { Prefs.sizeLabel(it, texts) }
         val keys = listOf("auto") + sizes.map(Prefs::sizeKey)
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.resolution)
             .setSingleChoiceItems(labels.toTypedArray(), keys.indexOf(prefs.resolution).coerceAtLeast(0)) { d, which ->
                 d.dismiss()
@@ -742,7 +752,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         val rates = Prefs.fpsOf(size).distinct().sortedDescending()
         val labels = listOf(getString(R.string.highest_available)) + rates.map { getString(R.string.fps_value, it) }
         val current = prefs.fps?.let { rates.indexOf(it) + 1 } ?: 0
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.frame_rate)
             .setSingleChoiceItems(labels.toTypedArray(), current.coerceAtLeast(0)) { d, which ->
                 d.dismiss()
@@ -765,7 +775,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
         }
         binding.preview.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePreviewTransform() }
-        binding.overlay.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepInfoClearOfIcons() }
+        arrangeWhenSizeChanges(binding.overlay, binding.bottomBar, ::arrangeControls)
 
         val pinch = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean { setZoom(zoom * d.scaleFactor); return true }
@@ -844,15 +854,27 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.minimap.update(g.shownAspect, g.visibleArea(zoom, panX, panY, prefs.mirror))
     }
 
-    private fun keepInfoClearOfIcons() {
-        val margin = dp(if (binding.overlay.width >= dp(600)) 12 else 56)
-        val info = binding.infoColumn
-        if ((info.layoutParams as ViewGroup.MarginLayoutParams).topMargin != margin)
-            info.post { info.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = margin } }
+    private fun arrangeControls(width: Int, height: Int) {
+        val wide = placeCaptureBar(binding.overlay, binding.bottomBar, width, height)
+        noticesAbove = if (wide) null else binding.bottomBar
+        val edge = if (wide) resources.getDimensionPixelSize(R.dimen.capture_bar) else 0
+        binding.status.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = edge / 2; bottomMargin = if (wide) 0 else dp(56) }
+        binding.topBar.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = maxOf(edge, dp(4)) }
+        binding.infoColumn.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = dp(if (width >= dp(600)) 12 else 56) }
+        binding.sideBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginEnd = maxOf(edge, dp(6))
+            topMargin = if (wide) dp(24) else 0
+        }
+        val length = (height - dp(if (wide) 205 else 400)).coerceIn(dp(88), dp(200))
+        binding.zoomHolder.updateLayoutParams { this.height = length }
+        binding.zoom.updateLayoutParams { this.width = length }
     }
 
     private fun setUpButtons() {
-        binding.shutter.setOnClickListener { tools.shutterPressed() }
+        binding.shutter.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            tools.shutterPressed()
+        }
         binding.tools.setOnClickListener { tools.openSheet() }
         binding.toolStatus.setOnClickListener { tools.openSheet() }
         binding.record.setOnClickListener { toggleRecording() }
@@ -860,7 +882,6 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.adjust.setOnClickListener { openAdjustments() }
         binding.settings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         binding.remote.setOnClickListener { openRemote() }
-        binding.logBtn.setOnClickListener { startActivity(Intent(this, LogActivity::class.java)) }
         binding.rotate.setOnClickListener {
             prefs.rotation = (prefs.rotation + 90) % 360
             updatePreviewTransform()
@@ -908,7 +929,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         currentSize = null
         zoom = 1f; panX = 0f; panY = 0f
         binding.zoom.value = 1f
-        binding.zoomLabel.text = "1.0×"
+        binding.zoomLabel.text = getString(R.string.zoom_one)
         binding.minimap.visibility = View.GONE
         binding.info.visibility = View.GONE
         setControlsEnabled(false)
@@ -919,8 +940,8 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         showIdleStatus()
     }
 
-    private fun stillsCameraText(camera: UsbDevice) =
-        getString(R.string.stills_connected, camera.productName ?: getString(R.string.stills_camera))
+    private fun showStillsCamera(camera: UsbDevice) =
+        showStatus(getString(R.string.stills_connected, camera.productName ?: getString(R.string.stills_camera)), R.drawable.ic_remote, getString(R.string.open_remote)) { openRemote() }
 
     private fun openRemote() = startActivity(Intent(this, com.greenlight.usbcam.remote.RemoteActivity::class.java))
 
@@ -928,14 +949,10 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         (getSystemService(USB_SERVICE) as? android.hardware.usb.UsbManager)?.deviceList?.values
             ?.firstOrNull { com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }
 
-    private fun showStatus(text: String, onTap: (() -> Unit)? = null) = runOnUiThread {
-        binding.status.text = text
-        binding.status.visibility = View.VISIBLE
-        binding.status.setOnClickListener(onTap?.let { { _: View -> it() } })
-        binding.status.isClickable = onTap != null
-    }
+    private fun showStatus(text: String, icon: Int = R.drawable.ic_usb, button: String? = null, onTap: (() -> Unit)? = null) =
+        runOnUiThread { binding.status.show(icon, text, button, onTap) }
 
-    private fun toast(text: String, long: Boolean = false) = runOnUiThread {
-        Toast.makeText(this, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
-    }
+    private var noticesAbove: View? = null
+
+    private fun toast(text: String, long: Boolean = false) = runOnUiThread { notice(binding.overlay, noticesAbove, text, long) }
 }

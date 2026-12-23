@@ -17,6 +17,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import java.io.File
 import java.io.IOException
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,6 +29,8 @@ inline fun safe(what: String, block: () -> Unit) {
 }
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+fun percent(value: Int): String = NumberFormat.getPercentInstance().format(value / 100.0)
 
 fun BottomSheetDialog.showInFull() {
     behavior.skipCollapsed = true

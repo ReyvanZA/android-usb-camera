@@ -49,15 +49,21 @@ USB host API (works without the phone maker's external-camera support).
 - Only controls the camera reports are shown.
 
 ## Gallery
-- Bottom-left thumbnail of the latest capture opens an in-app grid of all photos and videos
+- The thumbnail of the latest capture opens an in-app grid of all photos and videos, grouped by day
   (tap to open, long-press to share or delete).
+
+## Look and layout (0.11.0)
+- One theme for every screen, sheet and dialog: near-black with a green accent; colours, sizes and styles live in values/colors.xml, dimens.xml and themes.xml.
+- Held sideways, the shutter, record and gallery buttons sit in a column on the right; held upright they are at the bottom.
+- With no camera, the screen says what to do and offers the next step as a button; buttons that cannot work are dimmed.
+- Adaptive launcher icon with a single-colour version for themed icons, and a matching start screen.
 
 ## About
 - Settings → About shows the version, the author credit and the license (tap to open the repository or the license text).
 
 ## Camera remote (PTP stills cameras)
 - The app always starts on the main screen. When a stills camera is plugged in (USB mode PTP / PC Remote) the main screen opens the remote; it can also be opened from the camera icon on the main screen. Back (top left) returns to the main screen.
-- Log screen (document icon next to the settings icon on both screens): app log with USB device and endpoint details and every PTP command, with Refresh / Copy / Share / Clear.
+- Log screen (Settings → About → Show the log, or ⋮ → Show the log in the camera remote): app log with USB device and endpoint details and every PTP command, with Refresh / Copy / Share / Clear.
 - Canon EOS, Nikon, Sony Alpha, Fujifilm (X and GFX bodies with USB tether shooting), Panasonic Lumix (PC Tether bodies) and Olympus OM-D / OM System get their own protocols; any other PTP camera (Leica, older bodies of the brands above) gets standard PTP (settings + shutter).
 - Pentax / Ricoh: standard PTP settings and shutter, plus the shutter speed from Ricoh's own property where the body has it. No live view, bulb or focus drive over USB is known for these bodies.
 - Fujifilm: PC priority is switched on while connected and handed back on disconnect; focus then shoot through the camera's action property, bulb, new files found by event or by comparing the card before and after the shot.
@@ -68,12 +74,12 @@ USB host API (works without the phone maker's external-camera support).
 - Older stills-only cameras (e.g. Nikon D70s) work without live view: settings and shutter as normal, and each new shot is fetched and shown full screen as a review. Bulb and focus options are hidden when the camera can't do them.
 - Settings row: mode, shutter, aperture, ISO, exposure compensation, white balance, focus mode
   (tap to pick; greyed out when the camera's dial or mode controls it).
-- Histogram (top right): brightness or red/green/blue, from live view or from the last shot; red/blue bar at the bottom edge warns of clipped highlights/shadows. Tap it to cycle brightness, RGB, hidden.
-- Flash button (lightning icon between log and settings, top right): shows only if the camera reports a flash mode; tap to pick Auto / Off / Fill / Red-eye / slow or rear sync as the camera offers them.
-- Focus: AF button, near/far lens steps (fine; long-press = medium; double arrow = coarse).
+- Histogram (top left): brightness or red/green/blue, from live view or from the last shot; red/blue bar at the bottom edge warns of clipped highlights/shadows. Tap it to cycle brightness, RGB, hidden, or choose under ⋮.
+- Flash button (lightning icon, top right): shows only if the camera reports a flash mode; tap to pick Auto / Off / Fill / Red-eye / slow or rear sync as the camera offers them.
+- Focus: AF button, near/far lens steps (fine; long-press = medium; outer buttons = coarse).
 - Movie record start/stop.
 - Leaving or losing the camera: an open bulb exposure and a running movie are ended before the session is closed.
-- Shooting program (button right of the shutter), like a timer remote:
+- Shooting program (button next to the shutter), like a timer remote:
   delay, number of frames (0 = until stopped), interval, timed bulb exposure, exposure bracketing
   (3–9 shots, ⅓–3 EV; by shutter speed in M with a fixed ISO, by exposure compensation in the other modes), focus stacking (lens steps
   between frames). Presets: Single, Self-timer, Time-lapse, HDR 5, Star trails, Focus stack.
@@ -82,10 +88,10 @@ USB host API (works without the phone maker's external-camera support).
 - Programs keep running with the screen off (foreground service + wake lock, notification with Stop). The wake lock is held for 2 h and renewed every hour while a program runs, so time-lapses longer than a day keep going.
 - Since 0.9.2 the same service also covers a hand-held bulb exposure and a movie recording, and its Stop button ends whichever is running. The notification is updated at most once a second.
 - Since 0.9.2 the camera session is closed as soon as nothing is running and the remote screen is not showing, so a program that finishes in the background does not leave the USB link, the polling or the camera awake.
-- Focus failures (Nikon "out of focus"): retried once, then by choice in the menu: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.
-- Last shot thumbnail; "Transfer photos to phone" setting (menu on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam; movie clips and files too large for the phone's memory stay on the card). Sony PC Remote files are
+- Focus failures (Nikon "out of focus"): retried once, then by choice under ⋮: shoot anyway with the camera switched to manual focus for that frame (then restored), skip the frame, or stop.
+- Last shot thumbnail; "Transfer photos to phone" setting (⋮ on the remote screen, or Settings > Camera remote): Off / JPEG only (Pictures/USB Cam) / JPEG and RAW (RAW to Download/USB Cam; movie clips and files too large for the phone's memory stay on the card). Sony PC Remote files are
   always downloaded (JPEG to Pictures/USB Cam, RAW to Download/USB Cam).
-- "About this camera" in the menu lists model, protocol and what it supports.
+- "About this camera" under ⋮ lists model, protocol and what it supports.
 
 ## Languages (0.9.3)
 - English, German, French, Spanish, Dutch and Simplified Chinese (values, values-de, -fr, -es, -nl, -zh). The app follows the phone's language; Android 13+ also offers a per-app language (locales_config.xml).
@@ -102,10 +108,11 @@ The Android project is in `android/`; the classes below are in `android/app/src/
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
 - CameraControls (+Sheet): camera adjustments and their per-camera storage.  Prefs: all saved settings.
 - PhotoProcessor: sharpness score, sharpening and printed date.  MediaTags: EXIF / MP4 rotation, time and location.
-- CaptureTools (+ToolsSheet): timer, motion, sharing and picture aids.  ShotSeries: timer and time-lapse steps.  Motion: movement detection and its rules.  FrameTap: small preview frames for them.  FocusAid: peaking and zebra.  AssistView: draws grid, level, peaking and zebra.  LevelSensor: phone tilt.
+- CaptureTools: timer, motion, sharing and picture aids.  ShotSeries: timer and time-lapse steps.  Motion: movement detection and its rules.  FrameTap: small preview frames for them.  FocusAid: peaking and zebra.  AssistView: draws grid, level, peaking and zebra.  LevelSensor: phone tilt.
 - StreamServer: the MJPEG server for other devices.  ShutterKeys: volume keys and Bluetooth clickers.  LocationTagger: position for photos and videos.
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
 - SettingsActivity: settings screen.  LogActivity / AppLog: log screen and its contents.  MiniMapView: position square.
+- OptionsSheet: the bottom sheets with grouped rows.  StatusView: icon, title, explanation and button when there is no picture.  Screens: capture buttons at the bottom or in a side column, and short notices.
 - Util: shared helpers (error messages, insets, file naming).
 - ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),
   CameraDriver + StandardDriver / NikonDriver / CanonDriver (+CanonEvents) / SonyDriver (+SonyStepper) /

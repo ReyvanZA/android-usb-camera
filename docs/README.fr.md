@@ -86,7 +86,7 @@ Pour mettre à jour, installez le nouveau fichier par-dessus l'ancienne version.
 Si l'appareil ne répond pas, éteignez-le, attendez 5 secondes, rallumez-le et rebranchez-le.
 
 ## Un problème ?
-Touchez l'icône de document en haut à droite pour ouvrir le **Journal**, touchez **Actualiser**, puis **Partager** ou **Copier**, et joignez-le à un [nouveau ticket](https://github.com/ReyvanZA/android-usb-camera/issues/new) en précisant ce que vous avez fait et ce que vous attendiez. Le journal de l'application est en anglais et ne contient ni photos, ni comptes, ni numéros de série. Aucun ordinateur n'est nécessaire.
+Ouvrez les **Paramètres** (la roue dentée en haut à droite) et touchez **Afficher le journal** vers le bas. Touchez **Actualiser**, puis **Partager** ou **Copier**, et joignez-le à un [nouveau ticket](https://github.com/ReyvanZA/android-usb-camera/issues/new) en précisant ce que vous avez fait et ce que vous attendiez. Le journal de l'application est en anglais et ne contient ni photos, ni comptes, ni numéros de série. Aucun ordinateur n'est nécessaire.
 
 ## En savoir plus
 - [Guide d'utilisation](GUIDE.md) (en anglais) : tous les boutons et réglages expliqués

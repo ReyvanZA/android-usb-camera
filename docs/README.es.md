@@ -86,7 +86,7 @@ Para actualizar, instala el archivo nuevo encima de la versión anterior. Los aj
 Si la cámara no responde, apágala, espera 5 segundos, enciéndela y vuelve a conectarla.
 
 ## ¿Algo no funciona?
-Toca el icono de documento de la esquina superior derecha para abrir el **Registro**, toca **Actualizar** y después **Compartir** o **Copiar**, y añádelo a una [nueva incidencia](https://github.com/ReyvanZA/android-usb-camera/issues/new) explicando qué hiciste y qué esperabas. El registro está en inglés y no contiene fotos, cuentas ni números de serie. No hace falta un ordenador.
+Abre los **Ajustes** (el engranaje de la esquina superior derecha) y toca **Mostrar el registro**, casi al final. Toca **Actualizar** y después **Compartir** o **Copiar**, y añádelo a una [nueva incidencia](https://github.com/ReyvanZA/android-usb-camera/issues/new) explicando qué hiciste y qué esperabas. El registro está en inglés y no contiene fotos, cuentas ni números de serie. No hace falta un ordenador.
 
 ## Más información
 - [Guía de uso](GUIDE.md) (en inglés): explicación de todos los botones y ajustes

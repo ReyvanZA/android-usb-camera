@@ -1,15 +1,10 @@
 package com.greenlight.usbcam
 
 import android.content.Context
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.materialswitch.MaterialSwitch
 
 class CameraControlsSheet(
     private val context: Context,
@@ -17,85 +12,49 @@ class CameraControlsSheet(
     private val onPickSlider: (SliderControl) -> Unit,
     private val onPickMode: () -> Unit,
 ) {
-    private val dialog = BottomSheetDialog(context)
-    private val list = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(8), dp(20), dp(24))
-    }
+    private val sheet = OptionsSheet(context, context.getString(R.string.adjust))
 
     fun show() {
         build()
-        dialog.setContentView(ScrollView(context).apply { addView(list) })
-        dialog.showInFull()
+        sheet.show()
     }
 
     private fun build() {
-        list.removeAllViews()
-        list.addView(TextView(context).apply {
-            text = context.getString(R.string.adjust)
-            textSize = 20f
-            setPadding(0, dp(8), 0, dp(4))
-        })
-        list.addView(TextView(context).apply {
-            text = context.getString(R.string.adjust_saved)
-            textSize = 12f; alpha = 0.7f
-            setPadding(0, 0, 0, dp(8))
-        })
+        fun text(id: Int) = context.getString(id)
+        sheet.clear()
+        sheet.note(text(R.string.adjust_saved))
+        sheet.row(R.drawable.ic_video, text(R.string.resolution_and_rate), onTap = onPickMode)
 
-        list.addView(TextView(context).apply {
-            text = context.getString(R.string.resolution_and_rate) + "   ›"
-            textSize = 16f
-            setPadding(0, dp(14), 0, dp(14))
-            setBackgroundResource(android.R.drawable.list_selector_background)
-            setOnClickListener { dialog.dismiss(); onPickMode() }
-        })
-
+        if (controls.toggles.isNotEmpty()) sheet.heading(text(R.string.section_exposure))
         controls.toggles.forEach { t ->
-            list.addView(MaterialSwitch(context).apply {
-                text = context.getString(t.label)
-                isChecked = runCatching { t.get() }.getOrDefault(false)
-                setPadding(0, dp(8), 0, 0)
-                setOnCheckedChangeListener { _, on -> safe(t.key) { t.set(on) } }
-            })
+            sheet.switch(0, text(t.label), runCatching { t.get() }.getOrDefault(false)) { on -> safe(t.key) { t.set(on) } }
         }
 
+        if (controls.sliders.isNotEmpty()) sheet.heading(text(R.string.section_picture))
         controls.sliders.forEach { c ->
-            list.addView(TextView(context).apply {
-                text = context.getString(R.string.adjust_row, context.getString(c.label), runCatching { c.percent() }.getOrDefault(0))
-                textSize = 16f
-                setPadding(0, dp(14), 0, dp(14))
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener { dialog.dismiss(); onPickSlider(c) }
-            })
+            sheet.row(0, text(c.label), percent(runCatching { c.percent() }.getOrDefault(0))) { onPickSlider(c) }
         }
 
         controls.powerline?.let { p ->
-            list.addView(TextView(context).apply {
-                text = context.getString(R.string.anti_flicker_mains); setPadding(0, dp(12), 0, dp(4))
-            })
+            sheet.heading(text(R.string.anti_flicker_mains))
             val group = MaterialButtonToggleGroup(context).apply { isSingleSelection = true; isSelectionRequired = true }
-            listOf(context.getString(R.string.label_off) to 0, "50 Hz" to 1, "60 Hz" to 2).forEach { (name, v) ->
+            listOf(text(R.string.label_off) to 0, "50 Hz" to 1, "60 Hz" to 2).forEach { (name, v) ->
                 group.addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = 1000 + v; text = name
-                })
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
             group.check(1000 + runCatching { p.get() }.getOrDefault(0).coerceIn(0, 2))
             group.addOnButtonCheckedListener { _, id, checked -> if (checked) safe("anti-flicker") { p.set(id - 1000) } }
-            list.addView(group, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.START })
+            sheet.add(group)
         }
 
         if (controls.isEmpty) {
-            list.addView(TextView(context).apply {
-                text = context.getString(R.string.adjust_none)
-                setPadding(0, dp(16), 0, dp(16))
-            })
+            sheet.note(text(R.string.adjust_none))
         } else {
-            list.addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            sheet.add(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = context.getString(R.string.adjust_reset_all)
                 setOnClickListener { controls.resetAll(); build() }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+            })
         }
     }
-
-    private fun dp(v: Int) = context.dp(v)
 }

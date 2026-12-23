@@ -3,6 +3,7 @@ package com.greenlight.usbcam
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -61,9 +62,17 @@ class SettingsActivity : AppCompatActivity() {
             val ctx = requireContext()
             val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
             findPreference<Preference>("about")?.summary = getString(R.string.version, version ?: "?")
+            findPreference<Preference>("log")?.setOnPreferenceClickListener { startActivity(Intent(requireContext(), LogActivity::class.java)); true }
             openLinkOnClick("credits", R.string.credits_url)
             openLinkOnClick("license", R.string.license_url)
             findPreference<Preference>("camera_report")?.summary = prefs.cameraReport(ctx.texts).ifBlank { getString(R.string.last_camera_none) }
+        }
+
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            val side = ((resources.displayMetrics.widthPixels - requireContext().dp(720)) / 2).coerceAtLeast(0)
+            listView.clipToPadding = false
+            listView.setPadding(side, 0, side, requireContext().dp(16))
         }
 
         private fun openLinkOnClick(key: String, urlRes: Int) {
