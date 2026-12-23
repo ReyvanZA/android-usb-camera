@@ -1,4 +1,4 @@
-# USB Cam: feature summary (v0.9.2)
+# USB Cam: feature summary
 
 Android 8+ app (minSdk 26, targetSdk 35) for UVC USB cameras, using UVCAndroid 1.0.13 over the
 USB host API (works without the phone maker's external-camera support).
@@ -83,6 +83,7 @@ USB host API (works without the phone maker's external-camera support).
 - TranslationsTest fails when a language misses a text, a placeholder differs, or a screen, layout or camera label has hard-coded English.
 
 ## Code map
+The Android project is in `android/`; the classes below are in `android/app/src/main/java/com/greenlight/usbcam`.
 - Texts: text lookup and ExplainedException.  ptp/CameraTexts: camera labels and error reasons in the current language.
 - MainActivity: camera life cycle, capture, recording, adjust mode, gestures.
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
@@ -96,14 +97,14 @@ USB host API (works without the phone maker's external-camera support).
 - remote/: Remote (session, camera thread, live view, programs), Program, Bracket, RemoteActivity, RemoteService.
 
 ## Build and tests
-- `./build.sh` is the release pipeline: JVM unit tests, Android lint (errors fail the build),
-  debug build signed with signing/debug.keystore, then checks the APK signature matches that key,
+- `android/build.sh` is the release pipeline: JVM unit tests, Android lint (errors fail the build),
+  debug build signed with android/signing/debug.keystore, then checks the APK signature matches that key,
   the version name and minSdk 26, and copies usbcam-<version>.apk and the source tarball to the
   output folder (dist/ or $OUT). It refuses to overwrite an existing version (bump versionName/versionCode first).
-- Unit tests (app/src/test, plain JUnit, no device): PTP data parsing, Canon/Sony value decoding and
+- Unit tests (android/app/src/test, plain JUnit, no device): PTP data parsing, Canon/Sony value decoding and
   Canon event parsing, exposure labels, timer programs and bracketing, preview pan maths, saved
   camera modes and mode picking, sharpening/sharpness maths, error messages.
-- Leak checks: `leakcheck.sh` (run first by build.sh) fails if a key, keystore, signing file, local.properties, APK,
+- Leak checks: `android/leakcheck.sh` (run first by build.sh) fails if a key, keystore, signing file, local.properties, APK,
   password, token, email address, machine path or code comment is in the repository. LeakGuardTest scans the
   sources so every receiver, executor, wake lock, logcat process, Remote listener, USB connection, media object
   and cursor has a matching release.

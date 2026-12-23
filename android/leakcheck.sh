@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if git rev-parse --git-dir >/dev/null 2>&1; then
     mapfile -t FILES < <(git ls-files --cached --others --exclude-standard)
 else
-    mapfile -t FILES < <(find . -type f -not -path './.git/*' -not -path '*/build/*' -not -path './.gradle/*' -not -path './.kotlin/*' -not -path './signing/*' -not -path './dist/*' -not -name local.properties | sed 's|^\./||')
+    mapfile -t FILES < <(find . -type f -not -path './.git/*' -not -path '*/build/*' -not -path '*/.gradle/*' -not -path '*/.kotlin/*' -not -path '*/signing/*' -not -path '*/dist/*' -not -name local.properties | sed 's|^\./||')
 fi
 
 FAIL=0
@@ -14,7 +14,7 @@ fail() { echo "leakcheck: $*" >&2; FAIL=1; }
 
 for f in "${FILES[@]}"; do
     case "$f" in
-        *.keystore|*.jks|*.p12|*.pem|*.key|signing/*|local.properties|*/local.properties|*signing.properties|*.apk|*.aab)
+        *.keystore|*.jks|*.p12|*.pem|*.key|signing/*|*/signing/*|local.properties|*/local.properties|*signing.properties|*.apk|*.aab)
             fail "$f must not be committed" ;;
     esac
 done
@@ -35,7 +35,7 @@ hits=$(grep -noE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "${TEXT[@]}" |
 [ -z "$hits" ] || fail "email address found:
 $hits"
 
-hits=$(grep -nE '/mnt/project-files|/home/[a-z]+/|C:\\Users\\' "${TEXT[@]}" | grep -v '^leakcheck.sh:' || true)
+hits=$(grep -nE '/mnt/project-files|/home/[a-z]+/|C:\\Users\\' "${TEXT[@]}" | grep -v '^android/leakcheck.sh:' || true)
 [ -z "$hits" ] || fail "machine-specific path found:
 $hits"
 
