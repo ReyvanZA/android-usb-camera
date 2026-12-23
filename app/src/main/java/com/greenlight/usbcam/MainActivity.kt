@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
-            showStatus("This phone doesn't support USB devices (USB host / OTG), so it can't use a USB camera.")
+            showStatus(getString(R.string.no_usb_host))
         }
         if (savedInstanceState == null) openRemoteIfStillsCameraAttached(intent)
     }
@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
         if (missing.isEmpty()) startCamera() else permissionLauncher.launch(missing.toTypedArray())
         binding.root.postDelayed({
             if (currentDevice == null) ptpCameraAttached()?.let { ptp ->
-                showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+                showStatus(stillsCameraText(ptp)) { openRemote() }
             }
         }, 1000)
     }
@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshIdleStatus() {
         if (currentDevice != null || isFinishing || isDestroyed) return
         val ptp = ptpCameraAttached()
-        if (ptp != null) showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+        if (ptp != null) showStatus(stillsCameraText(ptp)) { openRemote() }
         else showStatus(getString(R.string.no_camera))
     }
 
@@ -177,12 +177,12 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             when {
                 !hasPermission(Manifest.permission.CAMERA) ->
-                    showStatus("Camera permission is needed to use a USB camera.\n\nTap here to open the app's settings and allow it.") {
+                    showStatus(getString(R.string.camera_permission)) {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
                     }
                 else -> {
                     if (requiredPermissions().any { !hasPermission(it) }) {
-                        toast("Storage permission was refused, so photos and videos can't be saved.", long = true)
+                        toast(getString(R.string.storage_refused), long = true)
                     }
                     startCamera()
                 }
@@ -191,7 +191,7 @@ class MainActivity : AppCompatActivity() {
 
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) toast("Microphone not allowed, so this video will have no sound.", long = true)
+            if (!granted) toast(getString(R.string.microphone_refused), long = true)
             startRecording()
         }
 
@@ -229,7 +229,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             Log.i(TAG, "attach ${device.productName} ${Prefs.deviceId(device)}")
-            showStatus("Camera found. Waiting for USB permission…")
+            showStatus(getString(R.string.waiting_permission))
             cameraHelper?.selectDevice(device)
         }
 
@@ -260,8 +260,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             binding.preview.surfaceTexture?.let { helper.addSurface(it, false) }
-            val name = device.productName ?: "USB camera"
-            binding.info.text = size?.let { "$name  ·  ${it.width}×${it.height} ${Prefs.formatName(it.type)} @ ${it.fps} fps" } ?: name
+            val name = device.productName ?: getString(R.string.usb_camera)
+            binding.info.text = size?.let { getString(R.string.camera_info, name, "${it.width}×${it.height}", Prefs.formatName(it.type), it.fps) } ?: name
             binding.info.visibility = if (prefs.showInfo) View.VISIBLE else View.GONE
             binding.status.visibility = View.GONE
             setControlsEnabled(true)
@@ -290,23 +290,23 @@ class MainActivity : AppCompatActivity() {
         override fun onDeviceClose(device: UsbDevice) {}
 
         override fun onDetach(device: UsbDevice) {
-            if (cameraHelper?.isRecording == true) toast("Camera unplugged. Recording stopped.", long = true)
+            if (cameraHelper?.isRecording == true) toast(getString(R.string.unplugged_recording), long = true)
             onCameraGone()
         }
 
         override fun onCancel(device: UsbDevice) {
-            showStatus("USB permission was declined.\n\nUnplug the camera and plug it back in to be asked again.")
+            showStatus(getString(R.string.usb_declined))
         }
 
         override fun onError(device: UsbDevice, e: CameraException) {
             Log.e(TAG, "camera error ${e.code}", e)
             if (!triedFallback) {
                 triedFallback = true
-                toast("That resolution didn't work with this phone, so the camera's default is being used.", long = true)
+                toast(getString(R.string.resolution_fallback), long = true)
                 cameraHelper?.openCamera()
             } else {
-                val why = if (e.code == CameraException.CAMERA_OPEN_ERROR_BUSY) "it's busy or another app is using it" else "error ${e.code}"
-                showStatus("Couldn't open the camera ($why).\n\nUnplug it, plug it back in, and try again.")
+                val why = if (e.code == CameraException.CAMERA_OPEN_ERROR_BUSY) getString(R.string.open_busy) else getString(R.string.error_number, e.code)
+                showStatus(getString(R.string.open_failed, why))
             }
         }
     }
@@ -324,7 +324,7 @@ class MainActivity : AppCompatActivity() {
 
         fun done(error: String?) = runOnUiThread {
             setBusy(false)
-            if (error != null) toast("Photo not saved: $error", long = true)
+            if (error != null) toast(getString(R.string.photo_not_saved, error), long = true)
         }
 
         fun save() = background {
@@ -332,7 +332,7 @@ class MainActivity : AppCompatActivity() {
                 val best = if (frames.size == 1) frames[0] else frames.maxBy(PhotoProcessor::sharpnessScore)
                 val jpeg = if (sharpen > 0f) sharpened(best, sharpen, quality) else best
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaFiles.photoValues())
-                    ?: error("the gallery refused to create a new file")
+                    ?: throw ExplainedException(R.string.err_gallery_refused, "the gallery refused to create a new file")
                 try {
                     contentResolver.openOutputStream(uri)!!.use { it.write(jpeg) }
                 } catch (t: Throwable) {
@@ -343,12 +343,12 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     flash()
                     refreshGalleryThumb()
-                    toast("Photo saved to ${MediaFiles.PHOTO_DIR}")
+                    toast(getString(R.string.photo_saved, MediaFiles.PHOTO_DIR))
                 }
                 done(null)
             } catch (t: Throwable) {
                 Log.e(TAG, "photo save failed", t)
-                done(userMessage(t))
+                done(userMessage(t, texts))
             }
         }
 
@@ -361,7 +361,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 override fun onError(code: Int, message: String, cause: Throwable?) {
                     Log.e(TAG, "capture failed $code $message", cause)
-                    if (frames.isNotEmpty()) save() else done("the camera didn't deliver a picture ($message)")
+                    if (frames.isNotEmpty()) save() else done(getString(R.string.err_no_picture, message))
                 }
             })
         }
@@ -372,7 +372,7 @@ class MainActivity : AppCompatActivity() {
         PhotoProcessor.sharpen(jpeg, amount, quality)
     } catch (t: Throwable) {
         Log.w(TAG, "sharpening failed, saving the photo as the camera delivered it", t)
-        toast("Not enough memory for extra sharpening, so the photo was saved without it.", long = true)
+        toast(getString(R.string.sharpen_memory), long = true)
         jpeg
     }
 
@@ -388,7 +388,7 @@ class MainActivity : AppCompatActivity() {
         val size = currentSize ?: return
 
         if (!VideoEncoder.available) {
-            toast("This phone has no H.264 video encoder, so it can't record video.", long = true); return
+            toast(getString(R.string.no_encoder), long = true); return
         }
         if (!VideoEncoder.supports(size.width, size.height)) { offerRecordableSize(size); return }
 
@@ -402,14 +402,12 @@ class MainActivity : AppCompatActivity() {
     private fun offerRecordableSize(size: Size) {
         val fit = prefs.cameraSizes().firstOrNull { VideoEncoder.supports(it.width, it.height) }
         if (fit == null) {
-            toast("This phone can't record video from this camera at any of its resolutions.", long = true); return
+            toast(getString(R.string.no_recordable_size), long = true); return
         }
         AlertDialog.Builder(this)
-            .setTitle("Resolution too high for video")
-            .setMessage("This phone can't record video at ${size.width}×${size.height}. " +
-                "Switch the camera to ${fit.width}×${fit.height} and start recording?\n\n" +
-                "Photos will use the new size too. You can change it back under Camera adjustments › Resolution and frame rate.")
-            .setPositiveButton("Switch and record") { _, _ ->
+            .setTitle(R.string.too_high_title)
+            .setMessage(getString(R.string.too_high_text, "${size.width}×${size.height}", "${fit.width}×${fit.height}"))
+            .setPositiveButton(R.string.switch_and_record) { _, _ ->
                 prefs.resolution = Prefs.sizeKey(fit)
                 recordAfterOpen = true
                 restartCamera()
@@ -458,7 +456,7 @@ class MainActivity : AppCompatActivity() {
                     val ok = Rotation.tagVideo(resolver, saved, rotation, finalValues)
                     runOnUiThread {
                         setBusy(false)
-                        onVideoFinished(if (ok) null else "Video saved, but without the rotation (it will play unrotated).")
+                        onVideoFinished(if (ok) null else getString(R.string.video_unrotated))
                     }
                 }, "rotate-video").start()
             }
@@ -466,8 +464,8 @@ class MainActivity : AppCompatActivity() {
             override fun onError(code: Int, message: String, cause: Throwable?) = runOnUiThread {
                 Log.e(TAG, "video failed $code $message", cause)
                 onRecordingEnded()
-                val reason = cause?.let(::userMessage) ?: message
-                toast("Video not saved: $reason", long = true)
+                val reason = cause?.let { userMessage(it, texts) } ?: message
+                toast(getString(R.string.video_not_saved, reason), long = true)
                 if (releaseAfterRecording) releaseCamera()
             }
         })
@@ -476,7 +474,7 @@ class MainActivity : AppCompatActivity() {
     private fun onVideoFinished(warning: String?) {
         onRecordingEnded()
         refreshGalleryThumb()
-        toast(warning ?: "Video saved to ${MediaFiles.VIDEO_DIR}", long = warning != null)
+        toast(warning ?: getString(R.string.video_saved, MediaFiles.VIDEO_DIR), long = warning != null)
         if (releaseAfterRecording) releaseCamera()
     }
 
@@ -501,7 +499,7 @@ class MainActivity : AppCompatActivity() {
     private var activeControl: SliderControl? = null
 
     private fun openAdjustments() {
-        val c = controls ?: run { toast("Camera not ready yet"); return }
+        val c = controls ?: run { toast(getString(R.string.camera_not_ready)); return }
         CameraControlsSheet(this, c, onPickSlider = ::enterAdjustMode, onPickMode = ::pickVideoMode).show()
     }
 
@@ -547,7 +545,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAdjustLabel() {
         val c = activeControl ?: return
-        binding.adjustLabel.text = "${c.label}: ${c.percent(binding.adjustSlider.value.toInt())}%   ·   drag left or right anywhere"
+        binding.adjustLabel.text = getString(R.string.adjust_live, getString(c.label), c.percent(binding.adjustSlider.value.toInt()))
     }
 
     private fun exitAdjustMode() {
@@ -557,13 +555,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pickVideoMode() {
-        if (cameraHelper?.isRecording == true) { toast("Stop recording first"); return }
+        if (cameraHelper?.isRecording == true) { toast(getString(R.string.stop_recording_first)); return }
         val sizes = prefs.cameraSizes()
-        if (sizes.isEmpty()) { toast("This camera hasn't reported its resolutions"); return }
-        val labels = listOf("Highest available (native)") + sizes.map(Prefs::sizeLabel)
+        if (sizes.isEmpty()) { toast(getString(R.string.no_resolutions)); return }
+        val labels = listOf(getString(R.string.highest_native)) + sizes.map { Prefs.sizeLabel(it, texts) }
         val keys = listOf("auto") + sizes.map(Prefs::sizeKey)
         AlertDialog.Builder(this)
-            .setTitle("Resolution")
+            .setTitle(R.string.resolution)
             .setSingleChoiceItems(labels.toTypedArray(), keys.indexOf(prefs.resolution).coerceAtLeast(0)) { d, which ->
                 d.dismiss()
                 prefs.resolution = keys[which]
@@ -575,16 +573,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun pickFrameRate(size: Size) {
         val rates = Prefs.fpsOf(size).distinct().sortedDescending()
-        val labels = listOf("Highest available") + rates.map { "$it fps" }
+        val labels = listOf(getString(R.string.highest_available)) + rates.map { getString(R.string.fps_value, it) }
         val current = prefs.fps?.let { rates.indexOf(it) + 1 } ?: 0
         AlertDialog.Builder(this)
-            .setTitle("Frame rate")
+            .setTitle(R.string.frame_rate)
             .setSingleChoiceItems(labels.toTypedArray(), current.coerceAtLeast(0)) { d, which ->
                 d.dismiss()
                 prefs.fps = if (which == 0) null else rates[which - 1]
                 restartCamera()
             }
-            .setNegativeButton("Keep current") { _, _ -> restartCamera() }
+            .setNegativeButton(R.string.keep_current) { _, _ -> restartCamera() }
             .show()
     }
 
@@ -656,7 +654,7 @@ class MainActivity : AppCompatActivity() {
         val ok = ViewTransform.apply(cameraHelper, zoom, panX, panY, prefs.mirror)
         if (!ok && !transformWarned && (zoom > 1f || prefs.mirror)) {
             transformWarned = true
-            toast("Zoom and mirror aren't available with this camera setup.", long = true)
+            toast(getString(R.string.zoom_unavailable), long = true)
         }
     }
 
@@ -685,12 +683,12 @@ class MainActivity : AppCompatActivity() {
         binding.rotate.setOnClickListener {
             prefs.rotation = (prefs.rotation + 90) % 360
             updatePreviewTransform()
-            toast("Rotated ${prefs.rotation}°")
+            toast(getString(R.string.rotated, prefs.rotation))
         }
         binding.fit.setOnClickListener {
             prefs.fillScreen = !prefs.fillScreen
             updatePreviewTransform()
-            toast(if (prefs.fillScreen) "Fill screen" else "Fit whole picture")
+            toast(if (prefs.fillScreen) getString(R.string.fill_screen) else getString(R.string.fit_picture))
         }
         binding.zoom.addOnChangeListener { _, v, fromUser -> if (fromUser) setZoom(v) }
     }
@@ -727,9 +725,12 @@ class MainActivity : AppCompatActivity() {
         setBusy(false)
         onRecordingEnded()
         val ptp = ptpCameraAttached()
-        if (ptp != null) showStatus("${ptp.productName ?: "A stills camera"} is connected.\n\nTap here to open the camera remote.") { openRemote() }
+        if (ptp != null) showStatus(stillsCameraText(ptp)) { openRemote() }
         else showStatus(getString(R.string.no_camera))
     }
+
+    private fun stillsCameraText(camera: UsbDevice) =
+        getString(R.string.stills_connected, camera.productName ?: getString(R.string.stills_camera))
 
     private fun openRemote() = startActivity(Intent(this, com.greenlight.usbcam.remote.RemoteActivity::class.java))
 

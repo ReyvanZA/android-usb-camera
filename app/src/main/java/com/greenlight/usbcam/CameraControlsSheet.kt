@@ -37,13 +37,13 @@ class CameraControlsSheet(
             setPadding(0, dp(8), 0, dp(4))
         })
         list.addView(TextView(context).apply {
-            text = "Saved for this camera, and restored next time it's used."
+            text = context.getString(R.string.adjust_saved)
             textSize = 12f; alpha = 0.7f
             setPadding(0, 0, 0, dp(8))
         })
 
         list.addView(TextView(context).apply {
-            text = "Resolution and frame rate   ›"
+            text = context.getString(R.string.resolution_and_rate) + "   ›"
             textSize = 16f
             setPadding(0, dp(14), 0, dp(14))
             setBackgroundResource(android.R.drawable.list_selector_background)
@@ -52,16 +52,16 @@ class CameraControlsSheet(
 
         controls.toggles.forEach { t ->
             list.addView(MaterialSwitch(context).apply {
-                text = t.label
+                text = context.getString(t.label)
                 isChecked = runCatching { t.get() }.getOrDefault(false)
                 setPadding(0, dp(8), 0, 0)
-                setOnCheckedChangeListener { _, on -> safe(t.label) { t.set(on) } }
+                setOnCheckedChangeListener { _, on -> safe(t.key) { t.set(on) } }
             })
         }
 
         controls.sliders.forEach { c ->
             list.addView(TextView(context).apply {
-                text = "${c.label}   ${runCatching { c.percent() }.getOrDefault(0)}%   ›"
+                text = context.getString(R.string.adjust_row, context.getString(c.label), runCatching { c.percent() }.getOrDefault(0))
                 textSize = 16f
                 setPadding(0, dp(14), 0, dp(14))
                 setBackgroundResource(android.R.drawable.list_selector_background)
@@ -71,10 +71,10 @@ class CameraControlsSheet(
 
         controls.powerline?.let { p ->
             list.addView(TextView(context).apply {
-                text = "Anti-flicker (mains frequency)"; setPadding(0, dp(12), 0, dp(4))
+                text = context.getString(R.string.anti_flicker_mains); setPadding(0, dp(12), 0, dp(4))
             })
             val group = MaterialButtonToggleGroup(context).apply { isSingleSelection = true; isSelectionRequired = true }
-            listOf("Off" to 0, "50 Hz" to 1, "60 Hz" to 2).forEach { (name, v) ->
+            listOf(context.getString(R.string.label_off) to 0, "50 Hz" to 1, "60 Hz" to 2).forEach { (name, v) ->
                 group.addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = 1000 + v; text = name
                 })
@@ -86,12 +86,12 @@ class CameraControlsSheet(
 
         if (controls.isEmpty) {
             list.addView(TextView(context).apply {
-                text = "This camera doesn't offer any adjustable controls."
+                text = context.getString(R.string.adjust_none)
                 setPadding(0, dp(16), 0, dp(16))
             })
         } else {
             list.addView(MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "Reset all to camera defaults"
+                text = context.getString(R.string.adjust_reset_all)
                 setOnClickListener { controls.resetAll(); build() }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         }

@@ -1,7 +1,11 @@
 package com.greenlight.usbcam.ptp
 
-enum class SettingKey(val title: String) {
-    MODE("Mode"), SHUTTER("Shutter"), APERTURE("Aperture"), ISO("ISO"), ISO_AUTO("Auto ISO"), EV("Exp. comp."), WB("White balance"), FOCUS("Focus"), FLASH("Flash")
+import androidx.annotation.StringRes
+import com.greenlight.usbcam.R
+
+enum class SettingKey(@StringRes val text: Int) {
+    MODE(R.string.setting_mode), SHUTTER(R.string.setting_shutter), APERTURE(R.string.setting_aperture), ISO(R.string.setting_iso),
+    ISO_AUTO(R.string.setting_iso_auto), EV(R.string.setting_ev), WB(R.string.white_balance), FOCUS(R.string.focus), FLASH(R.string.flash)
 }
 
 data class Choice(val raw: Long, val label: String, val number: Double? = null) {

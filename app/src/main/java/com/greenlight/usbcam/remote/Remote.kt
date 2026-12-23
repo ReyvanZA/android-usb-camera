@@ -12,10 +12,16 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import androidx.annotation.StringRes
+import com.greenlight.usbcam.ExplainedException
 import com.greenlight.usbcam.MediaFiles
+import com.greenlight.usbcam.R
 import com.greenlight.usbcam.TAG
+import com.greenlight.usbcam.Texts
+import com.greenlight.usbcam.texts
 import com.greenlight.usbcam.safe
 import com.greenlight.usbcam.ptp.CameraDriver
+import com.greenlight.usbcam.ptp.CameraTexts
 import com.greenlight.usbcam.ptp.Choice
 import com.greenlight.usbcam.ptp.DeviceInfo
 import com.greenlight.usbcam.ptp.Labels
@@ -47,6 +53,9 @@ object Remote {
     @Volatile private var appContext: Context? = null
     private val listeners = mutableSetOf<Listener>()
 
+    private val texts: Texts? get() = appContext?.texts
+    private fun str(@StringRes id: Int, vararg args: Any): String = texts?.get(id, *args).orEmpty()
+
     @Volatile var driver: CameraDriver? = null; private set
     @Volatile var connecting = false; private set
     @Volatile var error: String? = null; private set
@@ -77,7 +86,7 @@ object Remote {
     @Volatile private var programId = 0
     @Volatile private var programThread: Thread? = null
 
-    val status: String? get() = progress ?: if (fetching) "Fetching photo…" else null
+    val status: String? get() = progress ?: if (fetching) str(R.string.status_fetching) else null
 
     fun addListener(l: Listener) { listeners += l }
     fun removeListener(l: Listener) { listeners -= l }
@@ -142,7 +151,7 @@ object Remote {
                     if (cam !== exec) return@post
                     cam = null
                     connecting = false
-                    error = "Couldn't talk to the camera (${t.message}).\n\nSwitch the camera off, wait 5 seconds and switch it on again (cameras like the D70s sometimes need this after an interrupted connection), check its USB setting is PTP, then plug it in again."
+                    error = str(R.string.connect_failed, reason(t))
                 }
                 exec.shutdown()
                 changed()
@@ -177,7 +186,7 @@ object Remote {
                 Thread.sleep(1500L * (attempt + 1))
             }
         }
-        throw last ?: IOException("couldn't open a session")
+        throw last ?: ExplainedException(R.string.err_session, "couldn't open a session")
     }
 
     fun disconnect() {
@@ -253,23 +262,23 @@ object Remote {
         if (movieOn) toggleMovie()
     }
 
-    fun run(what: String, block: (CameraDriver) -> Unit) {
+    fun run(what: String, @StringRes name: Int, block: (CameraDriver) -> Unit) {
         post(cam) {
             val d = driver ?: return@post
             try { block(d) } catch (t: Throwable) {
                 Log.w(TAG, "$what failed", t)
-                message("$what didn't work: ${reason(t)}")
+                message(str(R.string.action_failed, str(name), reason(t)))
             }
             changed()
         }
     }
 
     private fun <T> onCamera(timeoutMs: Long = 120_000, block: (CameraDriver) -> T): T {
-        val exec = cam ?: throw IOException("camera disconnected")
+        val exec = cam ?: throw ExplainedException(R.string.err_disconnected, "camera disconnected")
         val f = try {
-            exec.submit(Callable { block(driver ?: throw IOException("camera disconnected")) })
+            exec.submit(Callable { block(driver ?: throw ExplainedException(R.string.err_disconnected, "camera disconnected")) })
         } catch (e: RejectedExecutionException) {
-            throw IOException("camera disconnected")
+            throw ExplainedException(R.string.err_disconnected, "camera disconnected")
         }
         return try {
             f.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -277,33 +286,22 @@ object Remote {
             throw e.cause ?: e
         } catch (e: java.util.concurrent.TimeoutException) {
             f.cancel(true)
-            throw IOException("the camera stopped answering")
+            throw ExplainedException(R.string.err_stopped_answering, "the camera stopped answering")
         } catch (e: InterruptedException) {
             f.cancel(false)
             throw e
         }
     }
 
-    private fun reason(t: Throwable): String = when {
-        t is PtpException && t.code == Ptp.RC_DeviceBusy -> "the camera is busy"
-        t is PtpException && t.code == Ptp.RC_OperationNotSupported -> "this camera doesn't support it"
-        t is PtpException && t.code == Ptp.RC_InvalidDevicePropValue -> "the camera refused that value"
-        t is PtpException && t.code == Ptp.RC_AccessDenied -> "the camera won't allow it in this mode"
-        t is PtpException && t.code == Ptp.RC_StoreNotAvailable -> "the camera's card wasn't ready (it may still be saving the picture)"
-        t is PtpException && t.code == Ptp.RC_NikonOutOfFocus -> "the camera couldn't focus on the subject"
-        t is PtpException && t.code == Ptp.RC_NikonWrongCameraMode -> "the camera is in the wrong mode for this (check its mode dial)"
-        t is PtpException && (t.code == Ptp.RC_NikonWrongCameraState || t.code == Ptp.RC_NikonInvalidStatus) -> "the camera isn't ready (finish what it's doing, or wake it)"
-        t is UnsupportedOperationException -> "this camera doesn't support it"
-        else -> t.message ?: t.javaClass.simpleName
-    }
+    private fun reason(t: Throwable): String = texts?.let { CameraTexts.reason(it, t) }.orEmpty()
 
     private val link = LinkHealth()
 
     private fun linkLost() {
         Log.e(TAG, "camera link lost, giving up")
         disconnect()
-        error = "The connection to the camera was lost.\n\nSwitch the camera off, wait 5 seconds, switch it on, then plug it in again."
-        message("Camera link lost")
+        error = str(R.string.link_lost_status)
+        message(str(R.string.link_lost))
         changed()
     }
 
@@ -341,7 +339,7 @@ object Remote {
             var transfer = d.mustDownload || (Transfer.wants(transferMode, isJpeg) && (isJpeg || Transfer.isStill(name, format)))
             if (transfer && !d.mustDownload && size != null && !Transfer.fits(size, Runtime.getRuntime().maxMemory())) {
                 transfer = false
-                message("${name ?: "A file"} is too large to copy to the phone (${Transfer.megabytes(size)}), so it stays on the camera's card")
+                message(str(R.string.file_too_large, name ?: str(R.string.a_file), Transfer.megabytes(size)))
             }
             if (transfer || wantPreview) {
                 try {
@@ -356,7 +354,7 @@ object Remote {
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "download failed", t)
-                    message("Couldn't copy $name to the phone: ${reason(t)}")
+                    message(str(R.string.copy_failed, name ?: str(R.string.the_photo), reason(t)))
                 }
             }
             if (thumb != null) {
@@ -391,14 +389,14 @@ object Remote {
             if (jpeg) MediaFiles.PHOTO_DIR else MediaFiles.RAW_DIR)
         val collection = if (jpeg) MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             else MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        val uri = cr.insert(collection, values) ?: throw IOException("the phone refused to create the file")
+        val uri = cr.insert(collection, values) ?: throw ExplainedException(R.string.err_phone_refused_file, "the phone refused to create the file")
         try { cr.openOutputStream(uri)!!.use { it.write(bytes) } } catch (t: Throwable) { cr.delete(uri, null, null); throw t }
         return uri
     }
 
     fun setLiveView(on: Boolean) {
         liveViewWanted = on
-        if (on) startLiveView() else run("Live view") { if (liveViewOn) { liveViewOn = false; it.liveViewStop() } }
+        if (on) startLiveView() else run("Live view", R.string.live_view_on) { if (liveViewOn) { liveViewOn = false; it.liveViewStop() } }
         changed()
     }
 
@@ -417,7 +415,7 @@ object Remote {
             } catch (t: Throwable) {
                 Log.w(TAG, "live view start", t)
                 liveViewWanted = false
-                message("Live view didn't start: ${reason(t)}")
+                message(str(R.string.live_view_failed, reason(t)))
                 changed()
             }
         }
@@ -441,7 +439,7 @@ object Remote {
         liveViewOn = false
         liveViewWanted = false
         safe("live view stop") { d.liveViewStop() }
-        message("The camera sent no live view picture, so live view is off. Live view on ${d.family} cameras is untested: please send a log.")
+        message(str(R.string.live_view_nothing, d.family))
         changed()
         return true
     }
@@ -481,10 +479,10 @@ object Remote {
         try { exec.schedule({ frameLoop(exec) }, delay, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
     }
 
-    fun set(key: SettingKey, choice: Choice) = run(key.title) { it.set(key, choice) }
-    fun autofocus() = run("Autofocus") { it.autofocus() }
-    fun focus(steps: Int) = run("Focus") { it.focusDrive(steps) }
-    fun toggleMovie() = run("Movie recording") {
+    fun set(key: SettingKey, choice: Choice) = run(key.name, key.text) { it.set(key, choice) }
+    fun autofocus() = run("Autofocus", R.string.auto_focus) { it.autofocus() }
+    fun focus(steps: Int) = run("Focus", R.string.focus) { it.focusDrive(steps) }
+    fun toggleMovie() = run("Movie recording", R.string.movie_recording) {
         if (movieOn) {
             try {
                 it.movieStop()
@@ -522,7 +520,7 @@ object Remote {
     private fun toggleHandBulb() {
         if (!handBulb) {
             handBulb = true
-            run("Bulb") {
+            run("Bulb", R.string.bulb) {
                 try {
                     openBulb(it)
                     bulbOpenSince = SystemClock.elapsedRealtime()
@@ -537,11 +535,11 @@ object Remote {
             tickHandBulb()
         } else if (!bulbClosing) {
             bulbClosing = true
-            run("Bulb") {
+            run("Bulb", R.string.bulb) {
                 try {
                     closeBulb(it)
                     handBulb = false; bulbOpenSince = 0
-                    progress = "Saving…"; changed()
+                    progress = str(R.string.status_saving); changed()
                     try { handleNewFiles(it, it.waitCaptureDone(15_000)) } finally { progress = null }
                 } finally {
                     bulbClosing = false
@@ -557,9 +555,9 @@ object Remote {
         if (!handBulb) return
         val since = bulbOpenSince
         progress = when {
-            bulbClosing -> "Closing shutter…"
-            since > 0 -> "Bulb open ${Labels.seconds(((SystemClock.elapsedRealtime() - since) / 1000).toDouble())} · tap to close"
-            else -> "Opening shutter…"
+            bulbClosing -> str(R.string.status_closing)
+            since > 0 -> str(R.string.status_bulb_open, Labels.seconds(((SystemClock.elapsedRealtime() - since) / 1000).toDouble()))
+            else -> str(R.string.status_opening)
         }
         changed()
         main.postDelayed(tickHandBulbRunnable, 500)
@@ -589,7 +587,7 @@ object Remote {
                 Log.i(TAG, "fetched ${files.size} file(s) in ${SystemClock.elapsedRealtime() - t0} ms")
             } catch (t: Throwable) {
                 Log.w(TAG, "fetch failed", t)
-                message("Couldn't fetch the photo: ${reason(t)}")
+                message(str(R.string.fetch_failed, reason(t)))
             } finally {
                 fetching = false; changed()
             }
@@ -600,17 +598,17 @@ object Remote {
         val d = driver ?: return
         running = true; stopRequested = false
         val id = ++programId
-        progress = "Starting…"; changed()
+        progress = str(R.string.status_starting); changed()
         if (p.isLong) keepAlive()
         programThread = Thread({
             try {
                 runProgram(d, p)
-                if (!stopRequested && !p.isSingle) message("Finished: ${p.summary()}")
+                if (!stopRequested && !p.isSingle) texts?.let { message(it.get(R.string.finished, p.summary(it))) }
             } catch (t: InterruptedException) {
                 Log.i(TAG, "program interrupted")
             } catch (t: Throwable) {
                 Log.w(TAG, "program failed", t)
-                message("Stopped: ${reason(t)}")
+                message(str(R.string.stopped, reason(t)))
             } finally {
                 post(cam) {
                     val now = driver
@@ -640,12 +638,12 @@ object Remote {
     private fun runProgram(d: CameraDriver, p: Program) {
         if (p.delayS > 0) {
             val until = SystemClock.elapsedRealtime() + p.delayS * 1000L
-            if (!waitUntil(until) { "Starting in ${(it + 999) / 1000} s" }) return
+            if (!waitUntil(until) { str(R.string.status_starting_in, (it + 999) / 1000) }) return
         }
         val bulb = p.bulbS > 0
         if (bulb) {
             if (!d.canBulb) throw UnsupportedOperationException("bulb")
-            val bulbChoice = d.bulbChoice() ?: throw IOException("set the camera to M or B so bulb can be used")
+            val bulbChoice = d.bulbChoice() ?: throw ExplainedException(R.string.err_set_bulb, "set the camera to M or B so bulb can be used")
             if (d.settings[SettingKey.SHUTTER]?.current?.isBulb != true) onCamera { it.set(SettingKey.SHUTTER, bulbChoice) }
         }
         val base = Base(d)
@@ -658,12 +656,12 @@ object Remote {
                 val offsets = if (p.bracket > 1) Program.bracketOffsets(p.bracket, p.bracketStepEv) else listOf(0.0)
                 for ((i, ev) in offsets.withIndex()) {
                     if (stopRequested) return
-                    val br = if (offsets.size > 1) " · bracket ${i + 1}/${offsets.size}" else ""
+                    val label = str(R.string.status_frame, of) + if (offsets.size > 1) " · " + str(R.string.status_bracket, i + 1, offsets.size) else ""
                     if (bulb) {
-                        shootBulb(p.bulbS * 2.0.pow(ev), "Frame $of$br")
+                        shootBulb(p.bulbS * 2.0.pow(ev), label)
                     } else {
                         if (offsets.size > 1) base.apply(ev)
-                        status("Frame $of$br")
+                        status(label)
                         val wait = Bracket.captureTimeoutMs(base.seconds, ev)
                         val t0 = SystemClock.elapsedRealtime()
                         val count = onCamera(wait + 30_000) { c -> captureFrame(c, wait).also { fetchAsync(it) }.size }
@@ -674,12 +672,12 @@ object Remote {
                 frame++
                 if (p.frames != 0 && frame >= p.frames) break
                 if (p.focusSteps > 0) {
-                    status("Moving focus")
+                    status(str(R.string.status_moving_focus))
                     repeat(p.focusSteps) { onCamera { it.focusDrive(p.focusSize) } ; Thread.sleep(150) }
                 }
                 if (p.intervalS > 0) {
                     val next = start + (p.intervalS * 1000).toLong()
-                    if (!waitUntil(next) { "Frame $frame done · next in ${Labels.seconds(((it + 999) / 1000).toDouble())}" }) return
+                    if (!waitUntil(next) { str(R.string.status_next_in, frame, Labels.seconds(((it + 999) / 1000).toDouble())) }) return
                 }
             }
         } finally {
@@ -701,12 +699,12 @@ object Remote {
         when (focusFailMode) {
             0 -> throw PtpException(Ptp.RC_NikonOutOfFocus, Ptp.OC_InitiateCapture)
             1 -> {
-                message("Frame skipped: the camera couldn't focus")
+                message(str(R.string.frame_skipped))
                 return emptyList()
             }
         }
         val before = try { d.switchToManualFocus() } catch (e: UnsupportedOperationException) {
-            throw IOException("the camera couldn't focus, and it won't let the phone switch to manual focus. Set the lens or camera to M, or aim at something with more contrast")
+            throw ExplainedException(R.string.err_manual_focus, "no focus, and the camera refused manual focus")
         }
         Log.i(TAG, "shooting without autofocus")
         try {
@@ -723,13 +721,13 @@ object Remote {
         bulbOpenSince = opened
         try {
             waitUntil(opened + (seconds * 1000).toLong()) {
-                "$label · exposing ${Labels.seconds(((SystemClock.elapsedRealtime() - opened) / 1000).toDouble())} of ${Labels.seconds(seconds)}"
+                label + " · " + str(R.string.status_exposing, Labels.seconds(((SystemClock.elapsedRealtime() - opened) / 1000).toDouble()), Labels.seconds(seconds))
             }
         } finally {
             bulbOpenSince = 0
             onCamera { closeBulb(it) }
         }
-        status("$label · saving")
+        status(label + " · " + str(R.string.status_frame_saving))
         onCamera { c -> fetchAsync(c.waitCaptureDone(15_000 + (seconds * 1000).toLong().coerceAtMost(60_000))) }
     }
 
@@ -751,7 +749,7 @@ object Remote {
                     Bracket.nearestShutter(shutter.choices, shutterNow * 2.0.pow(stops))?.let { c -> onCamera { it.set(SettingKey.SHUTTER, c) } }
                 by == Bracket.By.EV && ev != null && evNow != null ->
                     Bracket.nearestEv(ev.choices, evNow + stops)?.let { c -> onCamera { it.set(SettingKey.EV, c) } }
-                else -> throw IOException(Bracket.unavailable(mode, isoAuto))
+                else -> throw ExplainedException(Bracket.unavailable(mode, isoAuto), "bracketing unavailable in mode $mode, auto ISO $isoAuto")
             }
         }
 

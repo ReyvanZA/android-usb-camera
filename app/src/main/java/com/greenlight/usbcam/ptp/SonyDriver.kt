@@ -4,6 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import android.util.Log
 import com.greenlight.usbcam.TAG
+import com.greenlight.usbcam.ExplainedException
+import com.greenlight.usbcam.R
 import kotlin.math.abs
 import kotlin.math.log2
 
@@ -90,9 +92,10 @@ class SonyDriver(ptp: PtpConnection, info: DeviceInfo) : CameraDriver(ptp, info)
             read = { readAll(); settings[key]?.current?.let { position(key, it) } },
         )
         val result = stepper.moveTo(target)
-        Log.i(TAG, "Sony ${key.title} to ${choice.label}: $result after ${stepper.stepsSent} step(s), now ${settings[key]?.current?.label}")
+        Log.i(TAG, "Sony $key to ${choice.label}: $result after ${stepper.stepsSent} step(s), now ${settings[key]?.current?.label}")
         if (result == SonyStepper.Result.STUCK || result == SonyStepper.Result.UNKNOWN)
-            throw java.io.IOException("the camera didn't move ${key.title.lowercase()} to ${choice.label} (it stayed at ${settings[key]?.current?.label ?: "an unknown value"})")
+            throw ExplainedException(R.string.err_not_moved, "the camera didn't move $key to ${choice.label} (it stayed at ${settings[key]?.current?.label})",
+                key, choice, settings[key]?.current ?: CameraTexts.Unknown)
     }
 
     private fun matches(key: SettingKey, choice: Choice): Boolean {

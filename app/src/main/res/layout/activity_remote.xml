@@ -123,10 +123,10 @@
             android:orientation="vertical">
             <Button android:id="@+id/focusFar3" style="@style/RemoteSmallButton" android:text="∞ »»" />
             <Button android:id="@+id/focusFar1" style="@style/RemoteSmallButton" android:text="∞ ›" />
-            <Button android:id="@+id/af" style="@style/RemoteSmallButton" android:text="AF" android:textStyle="bold" />
-            <Button android:id="@+id/focusNear1" style="@style/RemoteSmallButton" android:text="‹ near" />
-            <Button android:id="@+id/focusNear3" style="@style/RemoteSmallButton" android:text="«« near" />
-            <Button android:id="@+id/movie" style="@style/RemoteSmallButton" android:layout_marginTop="14dp" android:text="● REC" android:textColor="#FF5252" />
+            <Button android:id="@+id/af" style="@style/RemoteSmallButton" android:text="@string/af" android:textStyle="bold" />
+            <Button android:id="@+id/focusNear1" style="@style/RemoteSmallButton" android:text="@string/focus_near_small" />
+            <Button android:id="@+id/focusNear3" style="@style/RemoteSmallButton" android:text="@string/focus_near_large" />
+            <Button android:id="@+id/movie" style="@style/RemoteSmallButton" android:layout_marginTop="14dp" android:text="@string/rec" android:textColor="#FF5252" />
         </LinearLayout>
 
         <LinearLayout
@@ -136,6 +136,7 @@
             android:orientation="vertical">
 
             <HorizontalScrollView
+                android:id="@+id/settingsScroll"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"

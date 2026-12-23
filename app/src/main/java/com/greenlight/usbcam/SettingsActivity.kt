@@ -35,24 +35,24 @@ class SettingsActivity : AppCompatActivity() {
 
             val sizes = prefs.cameraSizes()
             findPreference<ListPreference>("resolution")?.apply {
-                entries = (listOf("Highest available (native)") + sizes.map(Prefs::sizeLabel)).toTypedArray()
+                entries = (listOf(getString(R.string.highest_native)) + sizes.map { Prefs.sizeLabel(it, requireContext().texts) }).toTypedArray()
                 entryValues = (listOf("auto") + sizes.map(Prefs::sizeKey)).toTypedArray()
                 if (value !in entryValues) value = "auto"
                 if (sizes.isEmpty()) {
                     summaryProvider = null
-                    summary = "Plug in a camera first to see its resolutions"
+                    summary = getString(R.string.resolution_no_camera)
                 }
             }
             prefs.cameraName.takeIf { it.isNotBlank() }?.let { name ->
-                findPreference<PreferenceCategory>("camera_cat")?.title = "Camera: $name (remembered for this camera)"
+                findPreference<PreferenceCategory>("camera_cat")?.title = getString(R.string.pref_camera_named, name)
             }
 
             val ctx = requireContext()
             val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
-            findPreference<Preference>("about")?.summary = "Version ${version ?: "?"}"
+            findPreference<Preference>("about")?.summary = getString(R.string.version, version ?: "?")
             openLinkOnClick("credits", R.string.credits_url)
             openLinkOnClick("license", R.string.license_url)
-            findPreference<Preference>("camera_report")?.summary = prefs.cameraReport.ifBlank { "No camera connected yet" }
+            findPreference<Preference>("camera_report")?.summary = prefs.cameraReport(ctx.texts).ifBlank { getString(R.string.last_camera_none) }
         }
 
         private fun openLinkOnClick(key: String, urlRes: Int) {

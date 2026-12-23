@@ -58,7 +58,7 @@ class LogActivity : AppCompatActivity() {
     private fun load() {
         if (io.isShutdown) return
         io.execute {
-            val body = AppLog.read().joinToString("\n").ifEmpty { "Nothing logged yet." }
+            val body = AppLog.read().joinToString("\n").ifEmpty { getString(R.string.log_empty) }
             val full = header() + body
             runOnUiThread {
                 shown = full
@@ -71,19 +71,19 @@ class LogActivity : AppCompatActivity() {
     private fun copy() {
         try {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("USB Cam log", AppLog.clip(shown)))
-            Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.log_copied, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             Log.w(TAG, "copy log failed", t)
-            Toast.makeText(this, "Couldn't copy the log", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.log_copy_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun share() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, "USB Cam log").putExtra(Intent.EXTRA_TEXT, AppLog.clip(shown))
-        try { startActivity(Intent.createChooser(send, "Share log")) } catch (t: Throwable) {
+        try { startActivity(Intent.createChooser(send, getString(R.string.log_share))) } catch (t: Throwable) {
             Log.w(TAG, "share log failed", t)
-            Toast.makeText(this, "Couldn't share the log", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.log_share_failed, Toast.LENGTH_SHORT).show()
         }
     }
 }

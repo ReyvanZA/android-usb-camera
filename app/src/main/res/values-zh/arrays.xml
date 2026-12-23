@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="transfer_entries">
+        <item>关闭（照片保留在相机存储卡上）</item>
+        <item>仅 JPEG</item>
+        <item>JPEG 和 RAW</item>
+    </string-array>
+    <string-array name="fps_entries">
+        <item>最高可用</item>
+        <item>60 fps</item>
+        <item>30 fps</item>
+        <item>25 fps</item>
+        <item>20 fps</item>
+        <item>15 fps</item>
+        <item>10 fps</item>
+        <item>5 fps</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>自动（根据分辨率）</item>
+        <item>2 Mbps</item>
+        <item>4 Mbps</item>
+        <item>8 Mbps</item>
+        <item>16 Mbps</item>
+        <item>24 Mbps</item>
+        <item>40 Mbps</item>
+        <item>60 Mbps</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item>
+        <item>44.1 kHz</item>
+        <item>16 kHz</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>单声道</item>
+        <item>立体声（如果手机麦克风支持）</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>关闭（单张，最快）</item>
+        <item>3 张选最佳</item>
+        <item>5 张选最佳</item>
+    </string-array>
+    <string-array name="sharpen_entries">
+        <item>关</item>
+        <item>低</item>
+        <item>中</item>
+        <item>高</item>
+    </string-array>
+</resources>

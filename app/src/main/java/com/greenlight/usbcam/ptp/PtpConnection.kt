@@ -14,6 +14,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import com.greenlight.usbcam.TAG
+import com.greenlight.usbcam.ExplainedException
+import com.greenlight.usbcam.R
 
 class PtpException(val code: Int, val op: Int) :
     IOException("camera answered ${Ptp.responseName(code)} to operation 0x%04X".format(op))
@@ -67,7 +69,7 @@ class PtpConnection private constructor(
     }
 
     private fun exchange(op: Int, params: IntArray, dataOut: ByteArray?, timeoutMs: Int, check: Boolean, maxData: Int): Response {
-        if (closed) throw IOException("camera disconnected")
+        if (closed) throw ExplainedException(R.string.err_disconnected, "camera disconnected")
         spill = null
         val tid = if (op == Ptp.OC_OpenSession) { transactionId = 1; 0 } else transactionId++
         lastTransactionId = tid
@@ -80,7 +82,7 @@ class PtpConnection private constructor(
             data = readDataRest(header, timeoutMs, maxData)
             header = readContainerStart(timeoutMs)
         }
-        if (header.type != Ptp.TYPE_RESPONSE) throw IOException("unexpected PTP container type ${header.type}")
+        if (header.type != Ptp.TYPE_RESPONSE) throw ExplainedException(R.string.err_packet, "unexpected PTP container type ${header.type}", header.type)
         val rp = ByteBuffer.wrap(header.first, 12, (header.got - 12).coerceAtLeast(0)).order(ByteOrder.LITTLE_ENDIAN)
         val rparams = IntArray(((header.got - 12) / 4).coerceIn(0, 5)) { rp.int }
         val r = Response(header.code, rparams, data)
@@ -175,7 +177,7 @@ class PtpConnection private constructor(
             val sent = conn.bulkTransfer(epOut, bytes, off, n, 10_000)
             if (sent <= 0) {
                 Log.w(TAG, "USB write returned $sent at $off of ${bytes.size} bytes")
-                if (retried) throw IOException("USB write failed (code $sent)")
+                if (retried) throw ExplainedException(R.string.err_usb_write, "USB write failed (code $sent)", sent)
                 retried = true
                 conn.controlTransfer(0x02, 0x01, 0, epOut.address, null, 0, 1000)
                 Thread.sleep(100)
@@ -201,7 +203,7 @@ class PtpConnection private constructor(
                 buf = readBuf
                 if (n < 0) Log.w(TAG, "USB read returned $n after ${SystemClock.elapsedRealtime() - t0} ms (timeout was $timeoutMs ms)")
             }
-            if (n < 0) throw IOException("USB read failed or timed out")
+            if (n < 0) throw ExplainedException(R.string.err_usb_read, "USB read failed or timed out")
             if (n >= 12) {
                 val b = ByteBuffer.wrap(buf, 0, n).order(ByteOrder.LITTLE_ENDIAN)
                 val len = b.int.toLong() and 0xFFFFFFFFL
@@ -215,13 +217,13 @@ class PtpConnection private constructor(
                 return Start(type, code, len, buf.copyOf(n), n)
             }
         }
-        throw IOException("no answer from the camera")
+        throw ExplainedException(R.string.err_no_answer, "no answer from the camera")
     }
 
     private fun readDataRest(start: Start, timeoutMs: Int, maxData: Int): ByteArray {
         val size = dataSize(start.length, maxData)
         val out = try { ByteArray(size) } catch (e: OutOfMemoryError) {
-            throw IOException("the phone doesn't have enough free memory for a ${size shr 20} MB file")
+            throw ExplainedException(R.string.err_memory, "the phone doesn't have enough free memory for a ${size shr 20} MB file", size shr 20)
         }
         var have = minOf(start.got - 12, out.size)
         System.arraycopy(start.first, 12, out, 0, have)
@@ -233,10 +235,10 @@ class PtpConnection private constructor(
             val n = conn.bulkTransfer(epIn, readBuf, want, timeoutMs)
             if (n < 0) {
                 Log.w(TAG, "USB read returned $n after $have of ${out.size} bytes (asked for $want)")
-                throw IOException("USB read failed during download")
+                throw ExplainedException(R.string.err_usb_download, "USB read failed during download")
             }
             if (n == 0) {
-                if (++empty > 20) throw IOException("the camera stopped sending data")
+                if (++empty > 20) throw ExplainedException(R.string.err_stopped_sending, "the camera stopped sending data")
                 continue
             }
             empty = 0
@@ -264,16 +266,18 @@ class PtpConnection private constructor(
                 eps.any { it.type == UsbConstants.USB_ENDPOINT_XFER_INT && it.direction == UsbConstants.USB_DIR_IN }
         }
 
-        fun describe(device: UsbDevice): String {
+        private const val LOG_FORMAT = "%1\$s (%2\$s, class %3\$d, interfaces %4\$s)"
+
+        fun describe(device: UsbDevice, format: String = LOG_FORMAT): String {
             val classes = (0 until device.interfaceCount).joinToString("/") { device.getInterface(it).interfaceClass.toString() }
-            return "%s (%04X:%04X, class %d, interfaces %s)".format(device.productName ?: "device", device.vendorId,
-                device.productId, device.deviceClass, classes.ifEmpty { "none" })
+            return format.format(device.productName ?: "USB", "%04X:%04X".format(device.vendorId, device.productId),
+                device.deviceClass, classes.ifEmpty { "–" })
         }
 
         fun isPtpCamera(device: UsbDevice) = findInterface(device) != null
 
         fun open(usb: UsbManager, device: UsbDevice, level: Int = 0): PtpConnection {
-            val intf = findInterface(device) ?: throw IOException("no PTP interface")
+            val intf = findInterface(device) ?: throw ExplainedException(R.string.err_no_ptp, "no PTP interface")
             var epIn: UsbEndpoint? = null; var epOut: UsbEndpoint? = null; var epEv: UsbEndpoint? = null
             for (i in 0 until intf.endpointCount) {
                 val e = intf.getEndpoint(i)
@@ -283,9 +287,9 @@ class PtpConnection private constructor(
                     e.type == UsbConstants.USB_ENDPOINT_XFER_INT && e.direction == UsbConstants.USB_DIR_IN -> epEv = epEv ?: e
                 }
             }
-            if (epIn == null || epOut == null) throw IOException("camera's USB interface has no data endpoints")
+            if (epIn == null || epOut == null) throw ExplainedException(R.string.err_no_endpoints, "camera's USB interface has no data endpoints")
             Log.i(TAG, "USB device: " + dump(device))
-            val conn = usb.openDevice(device) ?: throw IOException("couldn't open the USB device")
+            val conn = usb.openDevice(device) ?: throw ExplainedException(R.string.err_open_usb, "couldn't open the USB device")
             Log.i(TAG, "PTP open level $level: openDevice ok, fd ${conn.fileDescriptor}")
             if (level >= 2 && device.configurationCount > 0) {
                 val ok = try { conn.setConfiguration(device.getConfiguration(0)) } catch (t: Throwable) { Log.w(TAG, "setConfiguration threw", t); false }
@@ -296,7 +300,7 @@ class PtpConnection private constructor(
             Log.i(TAG, "PTP claimInterface(force) -> $claimed")
             if (!claimed) {
                 conn.close()
-                throw IOException("another app is using the camera")
+                throw ExplainedException(R.string.err_other_app, "another app is using the camera")
             }
             val c = PtpConnection(device, conn, intf, epIn, epOut, epEv)
             if (level >= 1) {
@@ -318,7 +322,7 @@ class PtpConnection private constructor(
 
         fun dataSize(containerLength: Long, maxData: Int): Int {
             val total = (containerLength - 12).coerceAtLeast(0)
-            if (total > maxData) throw IOException("the camera sent ${total shr 20} MB where at most ${maxData shr 20} MB was expected")
+            if (total > maxData) throw ExplainedException(R.string.err_too_much_data, "the camera sent ${total shr 20} MB where at most ${maxData shr 20} MB was expected", total shr 20, maxData shr 20)
             return total.toInt()
         }
 

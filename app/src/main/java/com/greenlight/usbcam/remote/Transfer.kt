@@ -1,5 +1,8 @@
 package com.greenlight.usbcam.remote
 
+import androidx.annotation.StringRes
+import com.greenlight.usbcam.R
+
 object Transfer {
     const val OFF = 0
     const val JPEG = 1
@@ -17,10 +20,11 @@ object Transfer {
 
     fun key(mode: Int) = when (mode) { ALL -> "all"; JPEG -> "jpeg"; else -> "off" }
 
+    @StringRes
     fun label(mode: Int) = when (mode) {
-        ALL -> "JPEG and RAW"
-        JPEG -> "JPEG only"
-        else -> "off (photos stay on the camera's card)"
+        ALL -> R.string.transfer_all
+        JPEG -> R.string.transfer_jpeg
+        else -> R.string.transfer_off
     }
 
     fun next(mode: Int) = (mode + 1) % 3
@@ -35,7 +39,7 @@ object Transfer {
 
     fun fits(size: Long?, maxHeap: Long) = size == null || size <= maxHeap / 3
 
-    fun megabytes(size: Long) = "${(size + (1L shl 19)) shr 20} MB"
+    fun megabytes(size: Long) = (size + (1L shl 19)) shr 20
 
     fun fileName(reported: String?, fallback: String): String {
         val last = reported.orEmpty().replace('\\', '/').substringAfterLast('/')

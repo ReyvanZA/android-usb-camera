@@ -31,7 +31,7 @@ class RemoteService : Service(), Remote.Listener {
     override fun onCreate() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Camera remote", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.remote_title), NotificationManager.IMPORTANCE_LOW))
         Remote.addListener(this)
     }
 
@@ -66,7 +66,7 @@ class RemoteService : Service(), Remote.Listener {
         getSystemService(NotificationManager::class.java).notify(ID, notification())
     }
 
-    private fun text() = Remote.progress ?: if (Remote.movieOn) "Recording a movie" else "Working…"
+    private fun text() = Remote.progress ?: if (Remote.movieOn) getString(R.string.service_movie) else getString(R.string.service_working)
 
     private fun finish() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -91,12 +91,12 @@ class RemoteService : Service(), Remote.Listener {
         shownText = text
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_remote)
-            .setContentTitle("Camera remote running")
+            .setContentTitle(getString(R.string.service_title))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(0, "Stop", stop)
+            .addAction(0, getString(R.string.action_stop), stop)
             .build()
     }
 

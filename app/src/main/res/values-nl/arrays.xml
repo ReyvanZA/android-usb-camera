@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="transfer_entries">
+        <item>Uit (foto\'s blijven op de kaart van de camera)</item>
+        <item>Alleen JPEG</item>
+        <item>JPEG en RAW</item>
+    </string-array>
+    <string-array name="fps_entries">
+        <item>Hoogst beschikbare</item>
+        <item>60 fps</item>
+        <item>30 fps</item>
+        <item>25 fps</item>
+        <item>20 fps</item>
+        <item>15 fps</item>
+        <item>10 fps</item>
+        <item>5 fps</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>Automatisch (op basis van resolutie)</item>
+        <item>2 Mbps</item>
+        <item>4 Mbps</item>
+        <item>8 Mbps</item>
+        <item>16 Mbps</item>
+        <item>24 Mbps</item>
+        <item>40 Mbps</item>
+        <item>60 Mbps</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item>
+        <item>44,1 kHz</item>
+        <item>16 kHz</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>Mono</item>
+        <item>Stereo (als de telefoonmicrofoon dit ondersteunt)</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>Uit (één opname, snelst)</item>
+        <item>Beste van 3 opnamen</item>
+        <item>Beste van 5 opnamen</item>
+    </string-array>
+    <string-array name="sharpen_entries">
+        <item>Uit</item>
+        <item>Laag</item>
+        <item>Middel</item>
+        <item>Hoog</item>
+    </string-array>
+</resources>

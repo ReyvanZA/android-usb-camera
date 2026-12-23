@@ -61,4 +61,16 @@ class PrefsSizesTest {
     @Test fun noModesMeansNoChoice() {
         assertNull(Prefs.pickMode(emptyList(), "auto", null))
     }
+
+    @Test fun lastCameraIsDescribedInTheCurrentLanguage() {
+        val saved = "HD Cam\tAcme\t1234:abcd\t1920×1080\t12"
+        assertEquals("HD Cam by Acme (1234:abcd), max 1920×1080, 12 modes", Prefs.describeReport(saved, TestTexts()))
+        assertEquals("HD Cam von Acme (1234:abcd), max. 1920×1080, 12 Modi", Prefs.describeReport(saved, TestTexts("de")))
+        assertEquals("HD Cam (1234:abcd)", Prefs.describeReport("HD Cam\t\t1234:abcd\t\t0", TestTexts()))
+    }
+
+    @Test fun lastCameraSavedByAnOlderVersionIsShownAsItWas() {
+        assertEquals("HD Cam (1234:abcd), max 1920×1080, 12 modes", Prefs.describeReport("HD Cam (1234:abcd), max 1920×1080, 12 modes", TestTexts()))
+        assertEquals("", Prefs.describeReport("", TestTexts()))
+    }
 }

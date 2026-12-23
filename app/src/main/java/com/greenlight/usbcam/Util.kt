@@ -33,13 +33,14 @@ fun padForSystemBars(view: View, extra: Int = 0, consume: Boolean = false) {
     ViewCompat.requestApplyInsets(view)
 }
 
-fun userMessage(t: Throwable): String {
+fun userMessage(t: Throwable, texts: Texts): String {
     val text = generateSequence(t) { it.cause }.mapNotNull { it.message }.joinToString(" ")
     return when {
-        text.contains("ENOSPC", true) || text.contains("No space", true) -> "the phone's storage is full"
-        t is SecurityException -> "the app isn't allowed to save files (check its permissions)"
-        t is IOException -> "the file couldn't be written"
-        else -> t.message?.takeIf { it.isNotBlank() } ?: "an unexpected error (${t.javaClass.simpleName})"
+        text.contains("ENOSPC", true) || text.contains("No space", true) -> texts.get(R.string.err_storage_full)
+        t is SecurityException -> texts.get(R.string.err_save_denied)
+        t is ExplainedException -> texts.get(t.text, *t.args)
+        t is IOException -> texts.get(R.string.err_write)
+        else -> t.message?.takeIf { it.isNotBlank() } ?: texts.get(R.string.err_unexpected, t.javaClass.simpleName)
     }
 }
 

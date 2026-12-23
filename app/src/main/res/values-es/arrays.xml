@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="transfer_entries">
+        <item>Desactivado (las fotos se quedan en la tarjeta de la cámara)</item>
+        <item>Solo JPEG</item>
+        <item>JPEG y RAW</item>
+    </string-array>
+    <string-array name="fps_entries">
+        <item>La más alta disponible</item>
+        <item>60 fps</item>
+        <item>30 fps</item>
+        <item>25 fps</item>
+        <item>20 fps</item>
+        <item>15 fps</item>
+        <item>10 fps</item>
+        <item>5 fps</item>
+    </string-array>
+    <string-array name="bitrate_entries">
+        <item>Automática (según la resolución)</item>
+        <item>2 Mbps</item>
+        <item>4 Mbps</item>
+        <item>8 Mbps</item>
+        <item>16 Mbps</item>
+        <item>24 Mbps</item>
+        <item>40 Mbps</item>
+        <item>60 Mbps</item>
+    </string-array>
+    <string-array name="sample_rate_entries">
+        <item>48 kHz</item>
+        <item>44,1 kHz</item>
+        <item>16 kHz</item>
+    </string-array>
+    <string-array name="channel_entries">
+        <item>Mono</item>
+        <item>Estéreo (si el micrófono del teléfono lo admite)</item>
+    </string-array>
+    <string-array name="burst_entries">
+        <item>Desactivado (una sola toma, lo más rápido)</item>
+        <item>La mejor de 3 tomas</item>
+        <item>La mejor de 5 tomas</item>
+    </string-array>
+    <string-array name="sharpen_entries">
+        <item>Desactivado</item>
+        <item>Bajo</item>
+        <item>Medio</item>
+        <item>Alto</item>
+    </string-array>
+</resources>
