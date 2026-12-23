@@ -2,8 +2,10 @@ package com.greenlight.usbcam
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.SurfaceTexture
 import android.hardware.usb.UsbDevice
 import android.net.Uri
@@ -15,12 +17,13 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import android.util.Rational
 import android.view.GestureDetector
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.TextureView
 import android.view.View
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,13 +41,17 @@ import com.herohan.uvcapp.IImageCapture
 import com.herohan.uvcapp.VideoCapture
 import com.serenegiant.usb.Size
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: Prefs
+    private lateinit var tools: CaptureTools
+    private val location by lazy { LocationTagger(this, prefs) }
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -68,12 +75,15 @@ class MainActivity : AppCompatActivity() {
     private var panY = 0f
     private var transformWarned = false
     private var recordingStartedAt = 0L
+    private var smallWindow = false
+    private var openingScreen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        tools = CaptureTools(this, binding, prefs, this)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         padForSystemBars(binding.overlay)
@@ -110,8 +120,8 @@ class MainActivity : AppCompatActivity() {
         hideSystemBars()
         ContextCompat.registerReceiver(this, usbChangeReceiver,
             android.content.IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED), ContextCompat.RECEIVER_EXPORTED)
-        if (prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        tools.start()
+        location.start()
         refreshGalleryThumb()
 
         releaseAfterRecording = false
@@ -140,9 +150,12 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         try { unregisterReceiver(usbChangeReceiver) } catch (_: Throwable) {}
-        if (cameraHelper?.isRecording == true) {
+        location.stop()
+        val savingVideo = recording
+        tools.stop()
+        if (savingVideo) {
             releaseAfterRecording = true
-            cameraHelper?.stopRecording()
+            if (cameraHelper?.isRecording == true) cameraHelper?.stopRecording()
 
             main.postDelayed({ if (releaseAfterRecording) releaseCamera() }, 8000)
         } else {
@@ -153,7 +166,86 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (!releaseAfterRecording) releaseCamera()
+        tools.close()
         worker.shutdown()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        openingScreen = false
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        openingScreen = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        openingScreen = true
+        super.startActivity(intent, options)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && prefs.pipOnLeave && !openingScreen && ready) enterSmallWindow()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        smallWindow = isInPictureInPictureMode
+        if (binding.adjustMode.visibility == View.VISIBLE) exitAdjustMode()
+        binding.overlay.visibility = if (smallWindow) View.GONE else View.VISIBLE
+        tools.smallWindowChanged(smallWindow)
+        updatePreviewTransform()
+    }
+
+    private val canShrink get() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    private fun windowParams(): PictureInPictureParams {
+        val size = currentSize
+        val shape = if (size == null) Rational(16, 9) else PreviewGeometry.windowShape(size.width, size.height, prefs.rotation).let { (w, h) -> Rational(w, h) }
+        return PictureInPictureParams.Builder().setAspectRatio(shape).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(prefs.pipOnLeave && ready)
+        }.build()
+    }
+
+    private fun updateSmallWindow() {
+        if (canShrink) safe("picture-in-picture settings") { setPictureInPictureParams(windowParams()) }
+    }
+
+    private fun enterSmallWindow(): Boolean = canShrink && try {
+        enterPictureInPictureMode(windowParams())
+    } catch (t: Throwable) {
+        Log.w(TAG, "picture-in-picture refused", t)
+        false
+    }
+
+    override fun smallWindow() {
+        if (!ready) toast(getString(R.string.camera_not_ready))
+        else if (!enterSmallWindow()) toast(getString(R.string.pip_unavailable), long = true)
+    }
+
+    override val ready get() = currentSize != null && cameraHelper?.isCameraOpened == true
+    override val recording get() = cameraHelper?.isRecording == true || binding.record.isActivated
+    override var capturing = false
+    override val pictureAspect get() = currentSize?.let { it.width.toFloat() / it.height }
+    override fun photo(quiet: Boolean, done: (Boolean) -> Unit) = takePhoto(quiet, done)
+    override fun startVideo() = startRecording()
+    override fun stopVideo() = stopRecording()
+
+    override fun canRecordHere(): Boolean {
+        val size = currentSize ?: return false
+        if (!VideoEncoder.available) { toast(getString(R.string.no_encoder), long = true); return false }
+        if (!VideoEncoder.supports(size.width, size.height)) { offerRecordableSize(size); return false }
+        return true
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val handled = ready && ShutterKeys.handle(event, prefs.volumeKeys, currentFocus == null,
+            photo = { tools.shutterPressed() },
+            video = { if (binding.record.isEnabled) toggleRecording() })
+        return handled || super.dispatchKeyEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -265,6 +357,8 @@ class MainActivity : AppCompatActivity() {
             binding.info.visibility = if (prefs.showInfo) View.VISIBLE else View.GONE
             binding.status.visibility = View.GONE
             setControlsEnabled(true)
+            tools.cameraReady()
+            updateSmallWindow()
 
             controls = helper.uvcControl?.let { control ->
                 CameraControls(control, prefs.sp, Prefs.deviceId(device)).also { c -> background { c.restoreSaved() } }
@@ -313,11 +407,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun chooseSize(sizes: List<Size>): Size? = Prefs.pickMode(sizes, prefs.resolution, prefs.fps)
 
-    private fun takePhoto() {
-        val helper = cameraHelper ?: return
+    private fun takePhoto(quiet: Boolean, finished: (Boolean) -> Unit) {
+        val helper = cameraHelper ?: return finished(false)
+        val takenAt = Date()
         val shots = prefs.burstShots
         val rotation = prefs.rotation
         val sharpen = prefs.sharpenAmount
+        val stamp = if (prefs.dateStamp) SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(takenAt) else null
         val quality = prefs.jpegQuality
         val frames = mutableListOf<ByteArray>()
         setBusy(true)
@@ -325,12 +421,13 @@ class MainActivity : AppCompatActivity() {
         fun done(error: String?) = runOnUiThread {
             setBusy(false)
             if (error != null) toast(getString(R.string.photo_not_saved, error), long = true)
+            finished(error == null)
         }
 
         fun save() = background {
             try {
                 val best = if (frames.size == 1) frames[0] else frames.maxBy(PhotoProcessor::sharpnessScore)
-                val jpeg = if (sharpen > 0f) sharpened(best, sharpen, quality) else best
+                val jpeg = edited(best, sharpen, stamp, rotation, quality)
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaFiles.photoValues())
                     ?: throw ExplainedException(R.string.err_gallery_refused, "the gallery refused to create a new file")
                 try {
@@ -339,11 +436,11 @@ class MainActivity : AppCompatActivity() {
                     contentResolver.delete(uri, null, null)
                     throw t
                 }
-                safe("tag photo rotation") { Rotation.tagPhoto(contentResolver, uri, rotation) }
+                safe("tag photo") { MediaTags.tagPhoto(contentResolver, uri, rotation, takenAt, LocationTagger.current(prefs)) }
                 runOnUiThread {
                     flash()
                     refreshGalleryThumb()
-                    toast(getString(R.string.photo_saved, MediaFiles.PHOTO_DIR))
+                    if (!quiet) toast(getString(R.string.photo_saved, MediaFiles.PHOTO_DIR))
                 }
                 done(null)
             } catch (t: Throwable) {
@@ -368,11 +465,11 @@ class MainActivity : AppCompatActivity() {
         shoot()
     }
 
-    private fun sharpened(jpeg: ByteArray, amount: Float, quality: Int): ByteArray = try {
-        PhotoProcessor.sharpen(jpeg, amount, quality)
+    private fun edited(jpeg: ByteArray, sharpen: Float, stamp: String?, rotation: Int, quality: Int): ByteArray = try {
+        PhotoProcessor.edit(jpeg, sharpen, stamp, rotation, quality)
     } catch (t: Throwable) {
-        Log.w(TAG, "sharpening failed, saving the photo as the camera delivered it", t)
-        toast(getString(R.string.sharpen_memory), long = true)
+        Log.w(TAG, "editing the photo failed, saving the photo as the camera delivered it", t)
+        toast(getString(R.string.edit_memory), long = true)
         jpeg
     }
 
@@ -385,14 +482,10 @@ class MainActivity : AppCompatActivity() {
     private fun toggleRecording() {
         val helper = cameraHelper ?: return
         if (helper.isRecording) { stopRecording(); return }
-        val size = currentSize ?: return
-
-        if (!VideoEncoder.available) {
-            toast(getString(R.string.no_encoder), long = true); return
-        }
-        if (!VideoEncoder.supports(size.width, size.height)) { offerRecordableSize(size); return }
+        if (!canRecordHere()) return
 
         if (prefs.recordAudio && !hasPermission(Manifest.permission.RECORD_AUDIO)) {
+            openingScreen = true
             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         } else {
             startRecording()
@@ -434,7 +527,9 @@ class MainActivity : AppCompatActivity() {
         val rotation = prefs.rotation
         val stamp = MediaFiles.stamp()
         val finalValues = MediaFiles.videoValues(stamp)
-        val recordValues = if (rotation == 0) finalValues else MediaFiles.videoValues(stamp, "_unrotated")
+        val place = LocationTagger.current(prefs)
+        val plain = rotation == 0 && place == null
+        val recordValues = if (plain) finalValues else MediaFiles.videoValues(stamp, "_original")
         val options = VideoCapture.OutputFileOptions.Builder(contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, recordValues).build()
 
         binding.record.isEnabled = false
@@ -449,21 +544,22 @@ class MainActivity : AppCompatActivity() {
 
             override fun onVideoSaved(results: VideoCapture.OutputFileResults) {
                 val saved = results.savedUri
-                if (rotation == 0 || saved == null) { runOnUiThread { onVideoFinished(null) }; return }
+                if (plain || saved == null) { runOnUiThread { onVideoFinished(null) }; return }
                 runOnUiThread { setBusy(true) }
                 val resolver = applicationContext.contentResolver
                 Thread({
-                    val ok = Rotation.tagVideo(resolver, saved, rotation, finalValues)
+                    val ok = MediaTags.tagVideo(resolver, saved, rotation, place, finalValues)
                     runOnUiThread {
                         setBusy(false)
-                        onVideoFinished(if (ok) null else getString(R.string.video_unrotated))
+                        onVideoFinished(if (ok) null else getString(R.string.video_untagged))
                     }
-                }, "rotate-video").start()
+                }, "tag-video").start()
             }
 
             override fun onError(code: Int, message: String, cause: Throwable?) = runOnUiThread {
                 Log.e(TAG, "video failed $code $message", cause)
                 onRecordingEnded()
+                tools.stopMotion()
                 val reason = cause?.let { userMessage(it, texts) } ?: message
                 toast(getString(R.string.video_not_saved, reason), long = true)
                 if (releaseAfterRecording) releaseCamera()
@@ -618,7 +714,7 @@ class MainActivity : AppCompatActivity() {
         val v = binding.preview
         if (v.width == 0 || v.height == 0) return null
         return PreviewGeometry(size.width.toFloat(), size.height.toFloat(), v.width.toFloat(), v.height.toFloat(),
-            prefs.rotation, prefs.fillScreen)
+            prefs.rotation, prefs.fillScreen && !smallWindow)
     }
 
     private fun setZoom(z: Float) {
@@ -647,6 +743,7 @@ class MainActivity : AppCompatActivity() {
         prefs.saveView(zoom, panX, panY)
         applyRendererTransform()
         updateMiniMap()
+        tools.viewMoved()
     }
 
     private fun applyRendererTransform() {
@@ -661,7 +758,10 @@ class MainActivity : AppCompatActivity() {
     private fun updatePreviewTransform() {
         binding.fit.setImageResource(if (prefs.fillScreen) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen)
         val g = geometry() ?: return
-        binding.preview.setTransform(g.previewMatrix())
+        val matrix = g.previewMatrix()
+        binding.preview.setTransform(matrix)
+        binding.assist.follow(matrix)
+        tools.viewMoved()
         updateMiniMap()
     }
 
@@ -673,7 +773,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setUpButtons() {
-        binding.shutter.setOnClickListener { takePhoto() }
+        binding.shutter.setOnClickListener { tools.shutterPressed() }
+        binding.tools.setOnClickListener { tools.openSheet() }
+        binding.toolStatus.setOnClickListener { tools.openSheet() }
         binding.record.setOnClickListener { toggleRecording() }
         binding.gallery.setOnClickListener { startActivity(Intent(this, GalleryActivity::class.java)) }
         binding.adjust.setOnClickListener { openAdjustments() }
@@ -683,6 +785,7 @@ class MainActivity : AppCompatActivity() {
         binding.rotate.setOnClickListener {
             prefs.rotation = (prefs.rotation + 90) % 360
             updatePreviewTransform()
+            updateSmallWindow()
             toast(getString(R.string.rotated, prefs.rotation))
         }
         binding.fit.setOnClickListener {
@@ -708,7 +811,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun setBusy(busy: Boolean) {
         binding.busy.visibility = if (busy) View.VISIBLE else View.GONE
-        binding.shutter.isEnabled = !busy && cameraHelper?.isCameraOpened == true
+        capturing = busy
+        binding.shutter.isEnabled = tools.seriesRunning || (!busy && cameraHelper?.isCameraOpened == true)
     }
 
     private fun onCameraGone() {
@@ -723,6 +827,8 @@ class MainActivity : AppCompatActivity() {
         binding.info.visibility = View.GONE
         setControlsEnabled(false)
         setBusy(false)
+        tools.cameraGone()
+        updateSmallWindow()
         onRecordingEnded()
         val ptp = ptpCameraAttached()
         if (ptp != null) showStatus(stillsCameraText(ptp)) { openRemote() }

@@ -125,8 +125,6 @@
     <string name="photo_saved">照片已保存到 %1$s</string>
     <string name="video_not_saved">视频未保存：%1$s</string>
     <string name="video_saved">视频已保存到 %1$s</string>
-    <string name="video_unrotated">视频已保存，但未应用旋转（将以未旋转的方向播放）。</string>
-    <string name="sharpen_memory">内存不足，无法进行额外锐化，照片已在未锐化的情况下保存。</string>
     <string name="no_encoder">此手机没有 H.264 视频编码器，因此无法录制视频。</string>
     <string name="no_recordable_size">此手机无法以该摄像头的任何分辨率录制视频。</string>
     <string name="too_high_title">分辨率过高，无法录制视频</string>
@@ -335,6 +333,49 @@
     <string name="label_ai_focus">人工智能自动对焦</string>
     <string name="label_panorama">全景</string>
     <string name="label_flash_mode">闪光模式</string>
+    <string name="tools">拍摄工具</string>
+    <string name="timer_title">自拍定时与延时摄影</string>
+    <string name="timer_note">按快门键开始，再按一次停止。请让应用保持在屏幕上或小窗口中：离开应用或屏幕关闭时，摄像头会被释放。</string>
+    <string name="motion_title">运动触发拍摄</string>
+    <string name="motion_action">有物体移动时</string>
+    <string name="motion_photo">拍照</string>
+    <string name="motion_video">录像</string>
+    <string name="motion_sensitivity">灵敏度</string>
+    <string name="motion_gap">两张照片之间的秒数，或停止录像前无移动的秒数</string>
+    <string name="motion_note">请保持摄像头不动。2 秒后开始监测。</string>
+    <string name="motion_start">开始</string>
+    <string name="motion_watching">正在监测移动</string>
+    <string name="stream_title">在其他设备上显示</string>
+    <string name="stream_note">在同一 Wi-Fi 网络中的设备上，用浏览器打开此地址：\n\n%1$s\n\n该网络中任何知道此地址的人都可以观看。画面没有声音，也未加密。离开应用后共享即停止，每次的地址都不同。</string>
+    <string name="stream_share">分享地址</string>
+    <string name="stream_no_network">请先连接 Wi-Fi 或打开热点</string>
+    <string name="stream_failed">无法共享画面：%1$s</string>
+    <string name="cast_title">投射整个屏幕</string>
+    <string name="cast_unavailable">此手机没有投屏设置</string>
+    <string name="pip_title">小窗口（画中画）</string>
+    <string name="pip_unavailable">小窗口不可用。请在手机设置中检查是否允许 USB Cam 使用画中画。</string>
+    <string name="pip_on_leave">离开应用时显示小窗口</string>
+    <string name="pip_on_leave_summary">摄像头画面会一直显示在其他应用上方。关闭后，离开应用会释放摄像头。</string>
+    <string name="grid">网格线</string>
+    <string name="grid_thirds">三分线</string>
+    <string name="grid_cross">中心十字</string>
+    <string name="level">水平仪</string>
+    <string name="level_summary">水平仪显示的是手机是否水平，因此仅在摄像头固定于手机上时有用。</string>
+    <string name="peaking">峰值对焦</string>
+    <string name="zebra">斑马纹（过曝警告）</string>
+    <string name="zebra_from">亮度 %1$d%% 起</string>
+    <string name="strength_low">低</string>
+    <string name="strength_medium">中</string>
+    <string name="strength_high">高</string>
+    <string name="pref_controls">操作</string>
+    <string name="volume_keys">音量键和蓝牙快门</string>
+    <string name="date_stamp">在照片上显示日期和时间</string>
+    <string name="date_stamp_summary">显示在右下角。时间也始终保存在照片文件中。</string>
+    <string name="tag_location">在照片和视频中保存位置</string>
+    <string name="tag_location_summary">使用手机的位置，也适用于从照相机复制的 JPEG 照片。收到文件的人都能看到拍摄地点。</string>
+    <string name="location_refused">未允许使用位置，因此不会保存到照片和视频中。</string>
+    <string name="edit_memory">内存不足，无法锐化或添加日期，照片已按原样保存。</string>
+    <string name="video_untagged">视频已保存，但无法添加旋转或位置信息。</string>
     <plurals name="photo_count">
         <item quantity="other">%1$d 张照片</item>
     </plurals>
@@ -352,5 +393,8 @@
     </plurals>
     <plurals name="step_count">
         <item quantity="other">%1$d 步</item>
+    </plurals>
+    <plurals name="viewer_count">
+        <item quantity="other">%1$d 人观看</item>
     </plurals>
 </resources>

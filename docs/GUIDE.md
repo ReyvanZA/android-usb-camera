@@ -45,6 +45,7 @@ If Android says **"App not installed"** or **"package conflicts with an existing
 - **Camera**: Android requires it for USB video cameras too.
 - **Microphone**, only if you turn on video sound.
 - **Storage**, only on Android 9 and older, to save photos and videos.
+- **Location**, only if you turn on saving the location in photos and videos.
 - **Notifications**, so a long camera-remote program can keep running with the screen off.
 
 ## Language
@@ -71,6 +72,7 @@ The app is in English, German, French, Spanish, Dutch and Simplified Chinese, an
 | Top right | Sliders icon | **Camera adjustments**: exposure, focus, white balance, brightness, contrast, gain, anti-flicker and more (only what the camera supports). Tap one to adjust it full screen by dragging left/right; **Reset** and **Done** at the bottom. Saved per camera |
 | Top right | Document icon | The log, see [below](#sending-a-log-when-something-goes-wrong) |
 | Top right | Gear | **Settings**: resolution and frame rate, photo quality, anti-blur (best of 1/3/5 shots), sharpening, video bitrate, video sound, mirror, keep screen on |
+| Top right | Stopwatch icon | **Capture tools**: timer, motion capture, showing the picture on another device, small window, grid, level, focus peaking and zebra. See [below](#capture-tools) |
 | Top right | Camera icon | Opens the camera remote |
 
 Tips
@@ -78,6 +80,21 @@ Tips
 - **Video won't record at full resolution?** Some phones' encoders can't handle a camera's largest size. USB Cam offers the largest size the phone can record and switches to it.
 - **Flicker under lights?** Camera adjustments → Anti-flicker → 50 Hz (Europe, Africa, most of Asia) or 60 Hz (Americas).
 - If you leave the app while recording, it finishes saving the video before releasing the camera.
+
+### Capture tools
+Tap the stopwatch icon at the top right.
+
+- **Timer and time-lapse**: set a delay, a number of photos (0 = until you stop) and the seconds between them, then press the shutter button. The button shows **STOP** while it runs. The screen stays on; if you leave the app or lock the phone, the series ends, except in the small window.
+- **Motion capture**: takes a photo, or records a video, when something in the picture moves. Changes in light alone are ignored. A video stops after the number of seconds without movement that you choose.
+- **Show on another device**: gives a web address to open in a browser on a computer, tablet or TV on the same Wi-Fi network, or on a device connected to your hotspot. Programs that accept an MJPEG address, such as OBS or VLC, can use the same address with `stream` added at the end. There is no sound. The connection isn't encrypted, so use it on networks you trust. The address is new each time, and sharing stops when you leave the app.
+- **Cast the whole screen**: opens the phone's own casting settings (Smart View on Samsung).
+- **Small window**: keeps the picture over other apps. To get it each time you press Home, switch on Settings → **Small window when you leave the app**.
+- **Grid lines**, **Focus peaking** (red edges where the picture is sharp) and **Zebra** (stripes on parts that are too bright). These show on screen only and are never in the photo.
+- **Level**: shows how straight the phone is, so it helps only when the camera is fixed to the phone.
+
+**Volume keys and Bluetooth clickers** press the shutter button, also in the camera remote. Settings → **Volume keys and Bluetooth shutter** changes this to video, or back to normal volume.
+
+**Location and date**: every photo stores the time it was taken. Under Settings → Photos you can also print the date on the picture, and save the phone's location in photos and videos. JPEG photos copied from a stills camera get the location too, unless the camera already added its own.
 
 ## Using the camera remote (stills cameras)
 

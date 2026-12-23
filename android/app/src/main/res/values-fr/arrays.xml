@@ -44,4 +44,9 @@
         <item>Moyen</item>
         <item>Élevé</item>
     </string-array>
+    <string-array name="volume_entries">
+        <item>Prendre une photo</item>
+        <item>Démarrer ou arrêter une vidéo</item>
+        <item>Régler le volume (normal)</item>
+    </string-array>
 </resources>

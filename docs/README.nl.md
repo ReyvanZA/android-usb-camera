@@ -33,6 +33,11 @@ Webcams, capturekaarten, microscopen, endoscopen en andere UVC-apparaten.
 - Foto's op de volledige resolutie van de camera; de app kan 3 of 5 opnamen maken en de scherpste bewaren
 - MP4-video, met geluid als je dat wilt
 - Belichting, scherpstelling, witbalans, helderheid, contrast, antiflikkering en meer, per camera bewaard
+- Zelfontspanner, timelapse, en foto's of video zodra er iets beweegt
+- Afdrukken met de volumeknoppen of een bluetooth-ontspanner
+- Rasterlijnen, waterpas, focus peaking en zebrastrepen bij overbelichting
+- Livebeeld in de browser van een ander apparaat op hetzelfde wifi-netwerk, of in een klein venster boven andere apps
+- Locatie en datum in foto's, als je dat aanzet
 
 ### Afstandsbediening voor fotocamera's
 Nikon, Canon, Sony, Fujifilm en andere camera's die PTP via USB ondersteunen.

@@ -48,6 +48,18 @@ class LeakGuardTest {
         assertTrue("Remote listener never removed in $bad", bad.isEmpty())
     }
 
+    @Test fun everySensorLocationAndSocketIsLetGo() {
+        val bad = pairs(Regex("""\.registerListener\("""), Regex("""\.unregisterListener\(""")) +
+            pairs(Regex("""requestLocationUpdates\("""), Regex("""\.removeUpdates\(""")) +
+            pairs(Regex("""ServerSocket\("""), Regex("""socket\?\.close\(\)"""))
+        assertTrue("sensor, location or socket never let go in $bad", bad.isEmpty())
+    }
+
+    @Test fun positionsAndSharingAddressesStayOutOfTheLog() {
+        val bad = sources.filter { (_, text) -> Regex("""Log\.\w\([^\n]*(latitude|longitude|server\.|\burl\b)""").containsMatchIn(text) }.keys
+        assertTrue("position or sharing address logged in $bad", bad.isEmpty())
+    }
+
     @Test fun everyUsbConnectionCanBeClosed() {
         val bad = pairs(Regex("""\.openDevice\("""), Regex("""\.close\(\)"""))
         assertTrue("USB device opened without close in $bad", bad.isEmpty())

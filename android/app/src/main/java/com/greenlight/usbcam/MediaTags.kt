@@ -2,6 +2,7 @@ package com.greenlight.usbcam
 
 import android.content.ContentResolver
 import android.content.ContentValues
+import android.location.Location
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -11,24 +12,42 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-object Rotation {
-    fun tagPhoto(resolver: ContentResolver, uri: Uri, degrees: Int) {
-        if (degrees % 360 == 0) return
-        resolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
-            val exif = ExifInterface(pfd.fileDescriptor)
-            exif.setAttribute(ExifInterface.TAG_ORIENTATION, when (degrees % 360) {
-                90 -> ExifInterface.ORIENTATION_ROTATE_90
-                180 -> ExifInterface.ORIENTATION_ROTATE_180
-                270 -> ExifInterface.ORIENTATION_ROTATE_270
-                else -> ExifInterface.ORIENTATION_NORMAL
-            }.toString())
-            exif.saveAttributes()
-        }
+object MediaTags {
+    fun tagPhoto(resolver: ContentResolver, uri: Uri, degrees: Int, takenAt: Date, location: Location?) = edit(resolver, uri) { exif ->
+        if (degrees % 360 != 0) exif.setAttribute(ExifInterface.TAG_ORIENTATION, when (degrees % 360) {
+            90 -> ExifInterface.ORIENTATION_ROTATE_90
+            180 -> ExifInterface.ORIENTATION_ROTATE_180
+            270 -> ExifInterface.ORIENTATION_ROTATE_270
+            else -> ExifInterface.ORIENTATION_NORMAL
+        }.toString())
+        val time = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(takenAt)
+        val zone = SimpleDateFormat("XXX", Locale.US).format(takenAt).let { if (it == "Z") "+00:00" else it }
+        for (tag in TIME_TAGS) exif.setAttribute(tag, time)
+        for (tag in ZONE_TAGS) exif.setAttribute(tag, zone)
+        location?.let(exif::setGpsInfo)
     }
 
-    fun tagVideo(resolver: ContentResolver, src: Uri, degrees: Int, values: ContentValues): Boolean {
-        if (degrees % 360 == 0) return true
+    fun addLocation(resolver: ContentResolver, uri: Uri, location: Location) {
+        val known = resolver.openInputStream(uri)!!.use { ExifInterface(it).latLong != null }
+        if (!known) edit(resolver, uri) { it.setGpsInfo(location) }
+    }
+
+    private fun edit(resolver: ContentResolver, uri: Uri, change: (ExifInterface) -> Unit) =
+        resolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
+            val exif = ExifInterface(pfd.fileDescriptor)
+            change(exif)
+            exif.saveAttributes()
+        }
+
+    private val TIME_TAGS = listOf(ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED)
+    private val ZONE_TAGS = listOf(ExifInterface.TAG_OFFSET_TIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_DIGITIZED)
+
+    fun tagVideo(resolver: ContentResolver, src: Uri, degrees: Int, location: Location?, values: ContentValues): Boolean {
+        if (degrees % 360 == 0 && location == null) return true
         var dst: Uri? = null
         val extractor = MediaExtractor()
         try {
@@ -38,6 +57,7 @@ object Rotation {
                 val muxer = MediaMuxer(out.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
                 try {
                     muxer.setOrientationHint(degrees % 360)
+                    location?.let { muxer.setLocation(it.latitude.toFloat(), it.longitude.toFloat()) }
                     val trackMap = HashMap<Int, Int>()
                     var maxSample = 1 shl 20
                     for (i in 0 until extractor.trackCount) {
@@ -67,7 +87,7 @@ object Rotation {
             resolver.delete(src, null, null)
             return true
         } catch (t: Throwable) {
-            Log.e(TAG, "couldn't add rotation to video; keeping it unrotated", t)
+            Log.e(TAG, "couldn't add rotation or location to the video; keeping it as recorded", t)
             dst?.let { runCatching { resolver.delete(it, null, null) } }
             return false
         } finally {

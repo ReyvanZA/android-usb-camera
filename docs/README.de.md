@@ -33,6 +33,11 @@ Webcams, Capture-Karten, Mikroskope, Endoskope und andere UVC-Geräte.
 - Fotos in der vollen Auflösung der Kamera; auf Wunsch macht die App 3 oder 5 Aufnahmen und behält die schärfste
 - MP4-Videos, auf Wunsch mit Ton
 - Belichtung, Fokus, Weißabgleich, Helligkeit, Kontrast, Flimmerunterdrückung und mehr, für jede Kamera gespeichert
+- Selbstauslöser, Zeitraffer sowie Fotos oder Videos, sobald sich etwas bewegt
+- Auslösen mit den Lautstärketasten oder einem Bluetooth-Auslöser
+- Gitterlinien, Wasserwaage, Fokus-Peaking und Streifen bei Überbelichtung
+- Livebild im Browser eines anderen Geräts im selben WLAN oder in einem kleinen Fenster über anderen Apps
+- Standort und Datum in Fotos, wenn du es einschaltest
 
 ### Fernsteuerung für Fotokameras
 Nikon, Canon, Sony, Fujifilm und andere Kameras, die PTP über USB unterstützen.

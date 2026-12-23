@@ -6,6 +6,7 @@ import android.hardware.usb.UsbDevice
 import androidx.core.content.edit
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceManager
+import com.greenlight.usbcam.remote.Program
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 
@@ -23,6 +24,38 @@ class Prefs(private val context: Context) {
     val sharpenAmount get() = sp.getString("sharpen", "0")!!.toFloatOrNull() ?: 0f
 
     val videoBitrateMbps: Int? get() = sp.getString("video_bitrate", "auto")!!.toIntOrNull()
+
+    val volumeKeys get() = sp.getString("volume_keys", ShutterKeys.PHOTO)!!
+    val dateStamp get() = sp.getBoolean("date_stamp", false)
+    val tagLocation get() = sp.getBoolean("tag_location", false)
+    val pipOnLeave get() = sp.getBoolean("pip_on_leave", false)
+
+    var grid: Int
+        get() = sp.getInt("grid", AssistView.GRID_OFF)
+        set(v) = sp.edit { putInt("grid", v) }
+    var level: Boolean
+        get() = sp.getBoolean("level", false)
+        set(v) = sp.edit { putBoolean("level", v) }
+    var peaking: Int
+        get() = sp.getInt("peaking", 0)
+        set(v) = sp.edit { putInt("peaking", v) }
+    var zebra: Int
+        get() = sp.getInt("zebra", 0)
+        set(v) = sp.edit { putInt("zebra", v) }
+
+    var series: Program
+        get() = Program(delayS = sp.getInt("series_delay", 0), frames = sp.getInt("series_frames", 1), intervalS = sp.getFloat("series_interval", 0f).toDouble())
+        set(v) = sp.edit { putInt("series_delay", v.delayS).putInt("series_frames", v.frames).putFloat("series_interval", v.intervalS.toFloat()) }
+
+    var motionVideo: Boolean
+        get() = sp.getBoolean("motion_video", false)
+        set(v) = sp.edit { putBoolean("motion_video", v) }
+    var motionSensitivity: Int
+        get() = sp.getInt("motion_sensitivity", 1)
+        set(v) = sp.edit { putInt("motion_sensitivity", v) }
+    var motionGapS: Int
+        get() = sp.getInt("motion_gap", 5)
+        set(v) = sp.edit { putInt("motion_gap", v) }
 
     var fillScreen: Boolean
         get() = sp.getBoolean("fill_screen", true)

@@ -44,4 +44,9 @@
         <item>Middel</item>
         <item>Hoog</item>
     </string-array>
+    <string-array name="volume_entries">
+        <item>Foto maken</item>
+        <item>Video starten of stoppen</item>
+        <item>Volume aanpassen (normaal)</item>
+    </string-array>
 </resources>

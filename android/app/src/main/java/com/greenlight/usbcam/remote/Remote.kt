@@ -14,7 +14,10 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.StringRes
 import com.greenlight.usbcam.ExplainedException
+import com.greenlight.usbcam.LocationTagger
 import com.greenlight.usbcam.MediaFiles
+import com.greenlight.usbcam.MediaTags
+import com.greenlight.usbcam.Prefs
 import com.greenlight.usbcam.R
 import com.greenlight.usbcam.TAG
 import com.greenlight.usbcam.Texts
@@ -391,6 +394,7 @@ object Remote {
             else MediaStore.Downloads.EXTERNAL_CONTENT_URI
         val uri = cr.insert(collection, values) ?: throw ExplainedException(R.string.err_phone_refused_file, "the phone refused to create the file")
         try { cr.openOutputStream(uri)!!.use { it.write(bytes) } } catch (t: Throwable) { cr.delete(uri, null, null); throw t }
+        if (jpeg) LocationTagger.current(Prefs(ctx), cameraTiedDown = running)?.let { place -> safe("add location") { MediaTags.addLocation(cr, uri, place) } }
         return uri
     }
 

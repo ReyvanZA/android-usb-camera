@@ -133,8 +133,6 @@
     <string name="photo_saved">Photo saved to %1$s</string>
     <string name="video_not_saved">Video not saved: %1$s</string>
     <string name="video_saved">Video saved to %1$s</string>
-    <string name="video_unrotated">Video saved, but without the rotation (it will play unrotated).</string>
-    <string name="sharpen_memory">Not enough memory for extra sharpening, so the photo was saved without it.</string>
     <string name="no_encoder">This phone has no H.264 video encoder, so it can\'t record video.</string>
     <string name="no_recordable_size">This phone can\'t record video from this camera at any of its resolutions.</string>
     <string name="too_high_title">Resolution too high for video</string>
@@ -344,6 +342,50 @@
     <string name="label_ai_focus">AI Focus</string>
     <string name="label_panorama">Pano</string>
     <string name="label_flash_mode">Flash mode</string>
+    <string name="tools">Capture tools</string>
+    <string name="tools_row" translatable="false">"%1$s:  %2$s   ›"</string>
+    <string name="timer_title">Timer and time-lapse</string>
+    <string name="timer_note">Press the shutter button to start, and again to stop. Keep the app on screen or in its small window: the camera is released when you leave the app or the screen goes off.</string>
+    <string name="motion_title">Motion capture</string>
+    <string name="motion_action">When something moves</string>
+    <string name="motion_photo">Take a photo</string>
+    <string name="motion_video">Record a video</string>
+    <string name="motion_sensitivity">Sensitivity</string>
+    <string name="motion_gap">Seconds between photos, or seconds without movement before the video stops</string>
+    <string name="motion_note">Keep the camera still. Watching starts after 2 seconds.</string>
+    <string name="motion_start">Start</string>
+    <string name="motion_watching">Watching for movement</string>
+    <string name="stream_title">Show on another device</string>
+    <string name="stream_note">Open this address in a web browser on a device on the same Wi-Fi network:\n\n%1$s\n\nAnyone on that network who has the address can watch. The picture has no sound and isn\'t encrypted. Sharing stops when you leave the app, and the address is new each time.</string>
+    <string name="stream_share">Share address</string>
+    <string name="stream_no_network">Connect to Wi-Fi or switch on the hotspot first</string>
+    <string name="stream_failed">Couldn\'t share the picture: %1$s</string>
+    <string name="cast_title">Cast the whole screen</string>
+    <string name="cast_unavailable">This phone has no screen casting settings</string>
+    <string name="pip_title">Small window (picture-in-picture)</string>
+    <string name="pip_unavailable">The small window isn\'t available. Check that picture-in-picture is allowed for USB Cam in the phone\'s settings.</string>
+    <string name="pip_on_leave">Small window when you leave the app</string>
+    <string name="pip_on_leave_summary">The camera picture stays visible over other apps. When off, leaving the app releases the camera.</string>
+    <string name="grid">Grid lines</string>
+    <string name="grid_thirds">Thirds</string>
+    <string name="grid_cross">Centre cross</string>
+    <string name="level">Level</string>
+    <string name="level_summary">The level shows how straight the phone is, so it only helps when the camera is fixed to the phone.</string>
+    <string name="peaking">Focus peaking</string>
+    <string name="zebra">Zebra (overexposure warning)</string>
+    <string name="zebra_from">from %1$d%% brightness</string>
+    <string name="strength_low">Low</string>
+    <string name="strength_medium">Medium</string>
+    <string name="strength_high">High</string>
+    <string name="pref_controls">Controls</string>
+    <string name="volume_keys">Volume keys and Bluetooth shutter</string>
+    <string name="date_stamp">Print date and time on photos</string>
+    <string name="date_stamp_summary">In the bottom right corner. The time is always stored inside the photo file as well.</string>
+    <string name="tag_location">Save the location in photos and videos</string>
+    <string name="tag_location_summary">Uses the phone\'s position, also for JPEG photos copied from a stills camera. Anyone you send a file to can read where it was taken.</string>
+    <string name="location_refused">Location not allowed, so it won\'t be saved in photos and videos.</string>
+    <string name="edit_memory">Not enough memory for sharpening or the date, so the photo was saved without them.</string>
+    <string name="video_untagged">Video saved, but its rotation or location couldn\'t be added.</string>
     <plurals name="photo_count">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
@@ -367,5 +409,9 @@
     <plurals name="step_count">
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
+    </plurals>
+    <plurals name="viewer_count">
+        <item quantity="one">%1$d viewer</item>
+        <item quantity="other">%1$d viewers</item>
     </plurals>
 </resources>
