@@ -1,6 +1,6 @@
 <resources>
     <string-array name="transfer_entries">
-        <item>Uit (foto\'s blijven op de kaart van de camera)</item>
+        <item>Uit (foto\'s blijven op de geheugenkaart van de camera)</item>
         <item>Alleen JPEG</item>
         <item>JPEG en RAW</item>
     </string-array>

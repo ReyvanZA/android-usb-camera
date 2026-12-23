@@ -1,6 +1,6 @@
 <resources>
     <string-array name="transfer_entries">
-        <item>Désactivé (les photos restent sur la carte de l\'appareil)</item>
+        <item>Désactivé (les photos restent sur la carte mémoire de l\'appareil)</item>
         <item>JPEG uniquement</item>
         <item>JPEG et RAW</item>
     </string-array>

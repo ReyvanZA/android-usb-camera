@@ -105,9 +105,9 @@
     <string name="anti_flicker_mains">Flimmerunterdrückung (Netzfrequenz)</string>
     <string name="adjust_saved">Wird für diese Kamera gespeichert und beim nächsten Mal wiederhergestellt.</string>
     <string name="adjust_none">Diese Kamera bietet keine einstellbaren Regler.</string>
-    <string name="adjust_reset_all">Alles auf Kamerastandard zurücksetzen</string>
+    <string name="adjust_reset_all">Alles auf Standardwerte der Kamera zurücksetzen</string>
     <string name="adjust_row">"%1$s   %2$d %%   ›"</string>
-    <string name="adjust_live">"%1$s: %2$d %%   ·   irgendwo nach links oder rechts ziehen"</string>
+    <string name="adjust_live">"%1$s: %2$d %%   ·   an beliebiger Stelle nach links oder rechts ziehen"</string>
     <string name="no_usb_host">Dieses Telefon unterstützt keine USB-Geräte (USB-Host / OTG) und kann daher keine USB-Kamera verwenden.</string>
     <string name="stills_camera">Eine Fotokamera</string>
     <string name="stills_connected">%1$s ist angeschlossen.\n\nHier tippen, um die Kamera-Fernsteuerung zu öffnen.</string>
@@ -115,12 +115,12 @@
     <string name="storage_refused">Die Speicherberechtigung wurde verweigert, daher können Fotos und Videos nicht gespeichert werden.</string>
     <string name="microphone_refused">Mikrofon nicht erlaubt, daher hat dieses Video keinen Ton.</string>
     <string name="waiting_permission">Kamera gefunden. Warten auf USB-Berechtigung…</string>
-    <string name="usb_declined">Die USB-Berechtigung wurde abgelehnt.\n\nKamera abziehen und wieder anschließen, um erneut gefragt zu werden.</string>
-    <string name="unplugged_recording">Kamera abgezogen. Aufnahme beendet.</string>
+    <string name="usb_declined">Die USB-Berechtigung wurde abgelehnt.\n\nKamera ausstecken und wieder einstecken, um erneut gefragt zu werden.</string>
+    <string name="unplugged_recording">Kamera ausgesteckt. Aufnahme beendet.</string>
     <string name="resolution_fallback">Diese Auflösung funktioniert mit diesem Telefon nicht, daher wird der Kamerastandard verwendet.</string>
     <string name="open_busy">sie ist beschäftigt oder wird von einer anderen App verwendet</string>
     <string name="error_number">Fehler %1$d</string>
-    <string name="open_failed">Die Kamera konnte nicht geöffnet werden (%1$s).\n\nKamera abziehen, wieder anschließen und erneut versuchen.</string>
+    <string name="open_failed">Die Kamera konnte nicht geöffnet werden (%1$s).\n\nKamera ausstecken, wieder einstecken und erneut versuchen.</string>
     <string name="photo_not_saved">Foto nicht gespeichert: %1$s</string>
     <string name="photo_saved">Foto gespeichert in %1$s</string>
     <string name="video_not_saved">Video nicht gespeichert: %1$s</string>
@@ -130,8 +130,8 @@
     <string name="no_encoder">Dieses Telefon hat keinen H.264-Videoencoder und kann daher kein Video aufnehmen.</string>
     <string name="no_recordable_size">Dieses Telefon kann mit keiner Auflösung dieser Kamera Video aufnehmen.</string>
     <string name="too_high_title">Auflösung zu hoch für Video</string>
-    <string name="too_high_text">Dieses Telefon kann kein Video mit %1$s aufnehmen. Kamera auf %2$s umstellen und Aufnahme starten?\n\nFotos verwenden dann ebenfalls die neue Größe. Zurückstellen lässt sich das unter Kameraanpassungen › Auflösung und Bildrate.</string>
-    <string name="switch_and_record">Umstellen und aufnehmen</string>
+    <string name="too_high_text">Dieses Telefon kann kein Video in %1$s aufnehmen. Kamera auf %2$s umschalten und Aufnahme starten?\n\nFotos verwenden dann ebenfalls die neue Größe. Zurückstellen lässt sich das unter Kameraanpassungen › Auflösung und Bildrate.</string>
+    <string name="switch_and_record">Umschalten und aufnehmen</string>
     <string name="camera_not_ready">Kamera noch nicht bereit</string>
     <string name="stop_recording_first">Zuerst die Aufnahme beenden</string>
     <string name="no_resolutions">Diese Kamera hat ihre Auflösungen nicht gemeldet</string>
@@ -146,7 +146,7 @@
     <string name="err_unexpected">ein unerwarteter Fehler (%1$s)</string>
     <string name="err_gallery_refused">die Galerie hat das Anlegen einer neuen Datei abgelehnt</string>
     <string name="err_no_picture">die Kamera hat kein Bild geliefert (%1$s)</string>
-    <string name="err_disconnected">Kamera getrennt</string>
+    <string name="err_disconnected">Verbindung zur Kamera getrennt</string>
     <string name="err_no_answer">keine Antwort von der Kamera</string>
     <string name="err_stopped_answering">die Kamera antwortet nicht mehr</string>
     <string name="err_stopped_sending">die Kamera sendet keine Daten mehr</string>
@@ -158,7 +158,7 @@
     <string name="err_no_ptp">keine PTP-Schnittstelle</string>
     <string name="err_no_endpoints">die USB-Schnittstelle der Kamera hat keine Datenendpunkte</string>
     <string name="err_open_usb">das USB-Gerät konnte nicht geöffnet werden</string>
-    <string name="err_other_app">eine andere App verwendet die Kamera</string>
+    <string name="err_other_app">die Kamera wird von einer anderen App verwendet</string>
     <string name="err_too_much_data">die Kamera hat %1$d MB gesendet, erwartet waren höchstens %2$d MB</string>
     <string name="err_session">es konnte keine Sitzung geöffnet werden</string>
     <string name="err_phone_refused_file">das Telefon hat das Anlegen der Datei abgelehnt</string>
@@ -190,7 +190,7 @@
     <string name="not_ptp_mode">%1$s ist angeschlossen, aber nicht im PTP-Modus.\n\nIm Kameramenü die USB-Verbindung auf PTP, PC-Fernbedienung (PC Remote) oder „Fernsteuerung“ stellen (nicht Massenspeicher / MTP) und die Kamera erneut anschließen.</string>
     <string name="connecting_to">Verbindung mit %1$s…</string>
     <string name="connecting">Verbindung mit der Kamera…</string>
-    <string name="disconnected">Kamera getrennt</string>
+    <string name="disconnected">Verbindung zur Kamera getrennt</string>
     <string name="ready_no_live_view">Bereit.\n\nDiese Kamera bietet kein Live-View über USB. Zum Fotografieren den Auslöser drücken. Jede Aufnahme erscheint hier.</string>
     <string name="battery">Akku %1$s</string>
     <string name="live_fps">%1$s fps</string>
@@ -218,7 +218,7 @@
     <string name="menu_video_screen">USB-Videokamera-Bildschirm</string>
     <string name="no_camera_connected">Keine Kamera verbunden</string>
     <string name="about_firmware">Firmware %1$s</string>
-    <string name="about_protocol">Protokoll: %1$s</string>
+    <string name="about_protocol">Übertragungsprotokoll: %1$s</string>
     <string name="about_usb_id">USB-ID %1$s</string>
     <string name="about_live_view">Live-View: %1$s</string>
     <string name="about_focus">Fokus: %1$s</string>
@@ -234,7 +234,7 @@
     <string name="program_interval">Intervall von Start zu Start (Sekunden)</string>
     <string name="program_bulb">Bulb-Belichtung (Sekunden, 0 = Verschlusszeit der Kamera)</string>
     <string name="program_bracket">Belichtungsreihe (HDR)</string>
-    <string name="program_stack">Focus-Stacking: Fokus nach jeder Aufnahme verschieben</string>
+    <string name="program_stack">Focus-Stacking: Fokus nach jeder Aufnahme verstellen</string>
     <string name="program_stack_note">Focus-Stacking braucht Live-View und ein AF-Objektiv; mit dem Fokus auf dem nächstgelegenen Punkt beginnen.</string>
     <string name="ev_steps">%1$s-EV-Schritte</string>
     <string name="size_fine">Fein</string>
@@ -260,12 +260,12 @@
     <string name="status_bulb_open">Bulb offen %1$s · zum Schließen tippen</string>
     <string name="status_frame">Aufnahme %1$s</string>
     <string name="status_bracket">Belichtungsreihe %1$d/%2$d</string>
-    <string name="status_exposing">belichtet %1$s von %2$s</string>
+    <string name="status_exposing">Belichtung %1$s von %2$s</string>
     <string name="status_frame_saving">speichern</string>
-    <string name="status_moving_focus">Fokus wird verschoben</string>
+    <string name="status_moving_focus">Fokus wird verstellt</string>
     <string name="status_next_in">Aufnahme %1$d fertig · nächste in %2$s</string>
     <string name="finished">Fertig: %1$s</string>
-    <string name="stopped">Angehalten: %1$s</string>
+    <string name="stopped">Gestoppt: %1$s</string>
     <string name="frame_skipped">Aufnahme übersprungen: Die Kamera konnte nicht fokussieren</string>
     <string name="action_failed">%1$s hat nicht funktioniert: %2$s</string>
     <string name="movie_recording">Videoaufnahme</string>

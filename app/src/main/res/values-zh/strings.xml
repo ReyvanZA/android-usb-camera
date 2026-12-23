@@ -19,7 +19,7 @@
     <string name="live_view_off">关闭实时取景</string>
     <string name="live_view_is_off">实时取景已关闭</string>
     <string name="live_view_untested">此相机的实时取景尚未经过测试。如果画面一直空白，请发送日志。</string>
-    <string name="last_shot">最近一张</string>
+    <string name="last_shot">最近拍摄的照片</string>
     <string name="program">拍摄程序</string>
     <string name="back">返回视频摄像头界面</string>
     <string name="log_title">日志</string>
@@ -263,7 +263,7 @@
     <string name="status_exposing">曝光 %1$s / %2$s</string>
     <string name="status_frame_saving">正在保存</string>
     <string name="status_moving_focus">正在移动焦点</string>
-    <string name="status_next_in">第 %1$d 张已完成 · 下一张 %2$s 后</string>
+    <string name="status_next_in">第 %1$d 张已完成 · %2$s 后拍下一张</string>
     <string name="finished">已完成：%1$s</string>
     <string name="stopped">已停止：%1$s</string>
     <string name="frame_skipped">已跳过该张：相机无法对焦</string>
@@ -345,7 +345,7 @@
         <item quantity="other">%1$d 种模式</item>
     </plurals>
     <plurals name="shots_left">
-        <item quantity="other">剩余 %1$d 张</item>
+        <item quantity="other">还可拍 %1$d 张</item>
     </plurals>
     <plurals name="shot_count">
         <item quantity="other">%1$d 张</item>

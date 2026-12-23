@@ -35,8 +35,8 @@
     </string-array>
     <string-array name="burst_entries">
         <item>关闭（单张，最快）</item>
-        <item>3 张选最佳</item>
-        <item>5 张选最佳</item>
+        <item>从 3 张中选最佳</item>
+        <item>从 5 张中选最佳</item>
     </string-array>
     <string-array name="sharpen_entries">
         <item>关</item>
