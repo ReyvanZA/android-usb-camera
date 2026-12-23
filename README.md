@@ -31,6 +31,11 @@ Webcams, capture cards, microscopes, endoscopes and other UVC devices.
 - Photos at the camera's full resolution; the app can take 3 or 5 shots and keep the sharpest
 - MP4 video, with sound if you want it
 - Exposure, focus, white balance, brightness, contrast, anti-flicker and more, remembered for each camera
+- Self-timer, time-lapse and photos or video when something moves
+- Shutter on the volume keys or a Bluetooth clicker
+- Grid, level, focus peaking and overexposure stripes
+- Watch the picture live in a browser on another device on the same Wi-Fi, or in a small window over other apps
+- Location and date in photos, if you switch it on
 
 ### Remote control for stills cameras
 Nikon, Canon, Sony, Fujifilm and other cameras that speak PTP over USB.

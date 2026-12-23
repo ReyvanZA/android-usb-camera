@@ -33,6 +33,11 @@ Webcams, cartes d'acquisition, microscopes, endoscopes et autres périphériques
 - Photos à la pleine résolution de la caméra ; l'application peut prendre 3 ou 5 vues et garder la plus nette
 - Vidéo MP4, avec le son si vous le souhaitez
 - Exposition, mise au point, balance des blancs, luminosité, contraste, anti-scintillement et plus encore, mémorisés pour chaque caméra
+- Retardateur, time-lapse, et photos ou vidéo dès que quelque chose bouge
+- Déclenchement avec les touches de volume ou une télécommande Bluetooth
+- Grille, niveau, focus peaking et zébra de surexposition
+- Image en direct dans le navigateur d'un autre appareil du même réseau Wi-Fi, ou dans une petite fenêtre par-dessus les autres applications
+- Position et date dans les photos, si vous l'activez
 
 ### Télécommande pour appareils photo
 Nikon, Canon, Sony, Fujifilm et autres appareils compatibles PTP via USB.

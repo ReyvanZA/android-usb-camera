@@ -29,6 +29,17 @@ USB host API (works without the phone maker's external-camera support).
 - Rotation is stored as metadata (EXIF / MP4 orientation), so files are true portrait at full resolution.
 - Keep screen awake (default on), show/hide camera info.
 
+## Capture tools (0.10.0, stopwatch icon)
+- Timer and time-lapse: delay, number of photos (0 = until stopped), interval start to start (ShotSeries). The shutter button starts and stops it. Three failed photos in a row end it. Runs only while the screen or the small window shows; the screen is kept on.
+- Motion capture: photo, or video until nothing moved for N seconds (MotionDetector compares 160-pixel greyscale frames four times a second and subtracts the overall brightness change; MotionRule decides). It never stops a video started by hand.
+- Show on another device: MJPEG over HTTP (StreamServer), up to 1280 pixels wide and about 12 frames a second, no sound, port 8080 or a free one. Listens only on the Wi-Fi, hotspot, Ethernet or USB tethering address, never on mobile data or a VPN. The address contains a random 10-character key that changes each start; anything else gets 404. At most 8 connections. Not encrypted. No internet streaming (YouTube, Twitch).
+- Cast: opens Android's cast settings.
+- Picture-in-picture: from the tools, or on leaving the app (setting, default off). In the small window the shared picture has the window's lower resolution.
+- Grid (thirds, centre cross), level (phone gravity sensor), focus peaking (3 strengths), zebra (from 70-100% brightness), drawn by AssistView over the preview only.
+- Volume up/down, camera key and Bluetooth clickers (volume or Enter key): photo (default), video, or normal volume. Also in the camera remote.
+- Photo files carry the capture time (EXIF). Optional printed date. Optional location (LocationTagger, no Google services): photos, videos (rewritten after recording to add it) and JPEGs copied from a stills camera that have no location yet. A position older than 30 minutes is not used, except during a camera-remote program.
+- All of this was built without a camera at hand: only the logic is tested automatically.
+
 ## Camera adjustments (per camera, remembered)
 - Auto exposure / focus / white balance switches, anti-flicker (Off/50/60 Hz).
 - Sliders (exposure, focus, white balance, brightness, contrast, saturation, sharpness, gamma, hue,
@@ -88,7 +99,8 @@ The Android project is in `android/`; the classes below are in `android/app/src/
 - MainActivity: camera life cycle, capture, recording, adjust mode, gestures.
 - PreviewGeometry: rotation / fit / pan / position-square maths.  ViewTransform: renderer zoom/pan/mirror.
 - CameraControls (+Sheet): camera adjustments and their per-camera storage.  Prefs: all saved settings.
-- PhotoProcessor: sharpness score and sharpening.  Rotation: EXIF / MP4 rotation tags.
+- PhotoProcessor: sharpness score, sharpening and printed date.  MediaTags: EXIF / MP4 rotation, time and location.
+- CaptureTools (+ToolsSheet): timer, motion, sharing and picture aids.  FrameTap: small preview frames for them.  FocusAid: peaking and zebra.
 - VideoEncoder: encoder limits and bitrate.  Gallery / GalleryActivity: media queries and grid.
 - Util: shared helpers (error messages, insets, file naming).
 - ptp/: PtpConnection (USB transport), Ptp (codes, data parsing), Labels (exposure labels),

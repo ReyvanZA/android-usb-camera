@@ -54,6 +54,18 @@
             app:showSeekBarValue="true"
             app:iconSpaceReserved="false"
             xmlns:android="http://schemas.android.com/apk/res/android" />
+        <SwitchPreferenceCompat
+            app:key="date_stamp"
+            app:title="@string/date_stamp"
+            app:summary="@string/date_stamp_summary"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="tag_location"
+            app:title="@string/tag_location"
+            app:summary="@string/tag_location_summary"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/pref_video" app:iconSpaceReserved="false">
@@ -100,6 +112,23 @@
             app:entryValues="@array/transfer_values"
             app:iconSpaceReserved="false"
             app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/pref_controls" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="volume_keys"
+            app:title="@string/volume_keys"
+            app:defaultValue="photo"
+            app:entries="@array/volume_entries"
+            app:entryValues="@array/volume_values"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:key="pip_on_leave"
+            app:title="@string/pip_on_leave"
+            app:summary="@string/pip_on_leave_summary"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/pref_screen" app:iconSpaceReserved="false">

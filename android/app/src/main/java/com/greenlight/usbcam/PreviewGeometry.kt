@@ -55,6 +55,18 @@ class PreviewGeometry(
         const val MIN_ZOOM = 1f
         const val MAX_ZOOM = 4f
 
+        private const val WIDEST = 2.35
+
+        fun windowShape(w: Int, h: Int, rotation: Int): Pair<Int, Int> {
+            val (sw, sh) = if (rotation % 180 != 0) h to w else w to h
+            val ratio = sw.toDouble() / sh
+            return when {
+                ratio > WIDEST -> 235 to 100
+                ratio < 1 / WIDEST -> 100 to 235
+                else -> sw to sh
+            }
+        }
+
         fun panLimit(zoom: Float) = 1f - 1f / zoom
     }
 }

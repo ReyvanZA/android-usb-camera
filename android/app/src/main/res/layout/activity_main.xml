@@ -10,6 +10,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <com.greenlight.usbcam.AssistView
+        android:id="@+id/assist"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <FrameLayout
         android:id="@+id/overlay"
         android:layout_width="match_parent"
@@ -55,6 +60,20 @@
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+            <TextView
+                android:id="@+id/toolStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="#88000000"
+                android:maxWidth="260dp"
+                android:minHeight="32dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:visibility="gone" />
             <com.greenlight.usbcam.MiniMapView
                 android:id="@+id/minimap"
                 android:layout_width="wrap_content"
@@ -76,6 +95,13 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/remote_title"
                 android:src="@drawable/ic_remote" />
+            <ImageButton
+                android:id="@+id/tools"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/tools"
+                android:src="@drawable/ic_tools" />
             <ImageButton
                 android:id="@+id/adjust"
                 android:layout_width="48dp"
@@ -193,6 +219,17 @@
                     android:background="@drawable/shutter"
                     android:contentDescription="@string/capture"
                     android:enabled="false" />
+                <TextView
+                    android:id="@+id/shutterLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:elevation="4dp"
+                    android:text="@string/stop_label"
+                    android:textColor="#C62828"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
                 <ProgressBar
                     android:id="@+id/busy"
                     android:layout_width="40dp"

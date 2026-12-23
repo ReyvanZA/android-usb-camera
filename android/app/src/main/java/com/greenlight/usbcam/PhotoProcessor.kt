@@ -2,6 +2,10 @@ package com.greenlight.usbcam
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -33,19 +37,40 @@ object PhotoProcessor {
         return sumSq / n - mean * mean
     }
 
-    fun sharpen(jpeg: ByteArray, amount: Float, quality: Int): ByteArray {
+    fun edit(jpeg: ByteArray, sharpen: Float, stamp: String?, rotation: Int, quality: Int): ByteArray {
+        if (sharpen <= 0f && stamp == null) return jpeg
         val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inMutable = true }) ?: return jpeg
         try {
             val w = bmp.width; val h = bmp.height
-            unsharpBands(w, h, amount, max(16, BAND_PIXELS / w),
+            if (sharpen > 0f) unsharpBands(w, h, sharpen, max(16, BAND_PIXELS / w),
                 read = { y, rows -> IntArray(w * rows).also { bmp.getPixels(it, 0, w, 0, y, w, rows) } },
                 write = { y, px -> bmp.setPixels(px, 0, w, 0, y, w, px.size / w) })
+            if (stamp != null) drawStamp(bmp, stamp, rotation)
             val out = ByteArrayOutputStream(jpeg.size)
             bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
             return out.toByteArray()
         } finally {
             bmp.recycle()
         }
+    }
+
+    private fun drawStamp(bmp: Bitmap, text: String, rotation: Int) {
+        val canvas = Canvas(bmp)
+        val turned = rotation % 180 != 0
+        val shownW = (if (turned) bmp.height else bmp.width).toFloat()
+        val shownH = (if (turned) bmp.width else bmp.height).toFloat()
+        canvas.translate(bmp.width / 2f, bmp.height / 2f)
+        canvas.rotate(-rotation.toFloat())
+        canvas.translate(-shownW / 2, -shownH / 2)
+        val size = max(12f, min(shownW, shownH) / 28)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            textAlign = Paint.Align.RIGHT
+            typeface = Typeface.DEFAULT_BOLD
+            color = Color.WHITE
+            setShadowLayer(size / 8, 0f, 0f, Color.BLACK)
+        }
+        canvas.drawText(text, shownW - size, shownH - size, paint)
     }
 
     fun radiusFor(w: Int, h: Int) = max(1, min(w, h) / 900)

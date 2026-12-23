@@ -33,6 +33,11 @@ Webcams, capturadoras de vídeo, microscopios, endoscopios y otros dispositivos 
 - Fotos a la resolución máxima de la cámara; la app puede hacer 3 o 5 tomas y quedarse con la más nítida
 - Vídeo MP4, con sonido si lo deseas
 - Exposición, enfoque, balance de blancos, brillo, contraste, antiparpadeo y más, guardados para cada cámara
+- Temporizador, time-lapse, y fotos o vídeo cuando algo se mueve
+- Disparo con las teclas de volumen o un disparador Bluetooth
+- Cuadrícula, nivel, resaltado de enfoque y cebra de sobreexposición
+- Imagen en directo en el navegador de otro dispositivo de la misma red wifi, o en una ventana pequeña sobre otras apps
+- Ubicación y fecha en las fotos, si lo activas
 
 ### Control remoto para cámaras de fotos
 Nikon, Canon, Sony, Fujifilm y otras cámaras compatibles con PTP por USB.

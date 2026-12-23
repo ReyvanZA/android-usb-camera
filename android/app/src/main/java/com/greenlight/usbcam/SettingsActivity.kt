@@ -4,11 +4,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,6 +24,11 @@ class SettingsActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
     class SettingsFragment : PreferenceFragmentCompat() {
+        private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            if (answers.values.any { it }) findPreference<SwitchPreferenceCompat>("tag_location")?.isChecked = true
+            else Toast.makeText(requireContext(), R.string.location_refused, Toast.LENGTH_LONG).show()
+        }
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             val prefs = Prefs(requireContext())
             setPreferencesFromResource(R.xml.preferences, rootKey)
@@ -45,6 +52,10 @@ class SettingsActivity : AppCompatActivity() {
             }
             prefs.cameraName.takeIf { it.isNotBlank() }?.let { name ->
                 findPreference<PreferenceCategory>("camera_cat")?.title = getString(R.string.pref_camera_named, name)
+            }
+
+            findPreference<SwitchPreferenceCompat>("tag_location")?.setOnPreferenceChangeListener { _, on ->
+                if (on == true && !LocationTagger.allowed(requireContext())) { locationPermission.launch(LocationTagger.PERMISSIONS); false } else true
             }
 
             val ctx = requireContext()

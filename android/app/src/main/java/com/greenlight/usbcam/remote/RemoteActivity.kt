@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -39,8 +40,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
 import androidx.preference.PreferenceManager
 import com.greenlight.usbcam.GalleryActivity
+import com.greenlight.usbcam.LocationTagger
 import com.greenlight.usbcam.Prefs
 import com.greenlight.usbcam.R
+import com.greenlight.usbcam.ShutterKeys
 import com.greenlight.usbcam.databinding.ActivityRemoteBinding
 import com.greenlight.usbcam.dp
 import com.greenlight.usbcam.padForSystemBars
@@ -56,6 +59,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
     private lateinit var binding: ActivityRemoteBinding
     private lateinit var prefs: Prefs
     private val usb by lazy { getSystemService(Context.USB_SERVICE) as UsbManager }
+    private val location by lazy { LocationTagger(this, prefs) }
     private var program = Program()
     private var shownSettings = ""
     private var askedFor: String? = null
@@ -95,6 +99,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         if (prefs.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         loadTransferMode()
+        location.start()
         Remote.addListener(this)
         Remote.setVisible(true)
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
@@ -110,6 +115,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
     override fun onStop() {
         super.onStop()
         started = false
+        location.stop()
         binding.root.removeCallbacks(rescan)
         Remote.setVisible(false)
         Remote.removeListener(this)
@@ -192,6 +198,14 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val camera = Remote.driver
+        val handled = camera != null && ShutterKeys.handle(event, prefs.volumeKeys, currentFocus == null,
+            photo = { binding.shutter.performClick() },
+            video = { if (camera.canMovie) Remote.toggleMovie() else binding.shutter.performClick() })
+        return handled || super.dispatchKeyEvent(event)
     }
 
     override fun onStateChanged() = render()
