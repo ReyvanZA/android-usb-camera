@@ -67,7 +67,7 @@
     <string name="mirror">Imagen en espejo</string>
     <string name="mirror_summary">Invierte izquierda y derecha (en fotos y vídeo)</string>
     <string name="burst">Antidesenfoque</string>
-    <string name="sharpen">Enfoque adicional</string>
+    <string name="sharpen">Nitidez adicional</string>
     <string name="jpeg_quality">Calidad JPEG</string>
     <string name="jpeg_quality_summary">Más alta da más nitidez, pero archivos más grandes</string>
     <string name="video_bitrate">Calidad de vídeo (tasa de bits)</string>
@@ -126,7 +126,7 @@
     <string name="video_not_saved">Vídeo no guardado: %1$s</string>
     <string name="video_saved">Vídeo guardado en %1$s</string>
     <string name="video_unrotated">Vídeo guardado, pero sin el giro (se reproducirá sin girar).</string>
-    <string name="sharpen_memory">No hay memoria suficiente para el enfoque adicional, así que la foto se ha guardado sin él.</string>
+    <string name="sharpen_memory">No hay memoria suficiente para la nitidez adicional, así que la foto se ha guardado sin ella.</string>
     <string name="no_encoder">Este teléfono no tiene codificador de vídeo H.264, así que no puede grabar vídeo.</string>
     <string name="no_recordable_size">Este teléfono no puede grabar vídeo con ninguna de las resoluciones de esta cámara.</string>
     <string name="too_high_title">Resolución demasiado alta para vídeo</string>
@@ -184,7 +184,7 @@
     <string name="bracket_needs_shutter">el horquillado en M necesita una velocidad de obturación que el teléfono pueda cambiar (no Bulb)</string>
     <string name="bracket_unavailable">el horquillado necesita una velocidad de obturación o una compensación de exposición que la cámara deje cambiar al teléfono</string>
     <string name="no_usb_seen">El teléfono no detecta ningún dispositivo USB. Revisa el adaptador OTG o el cable y que la cámara esté encendida.</string>
-    <string name="usb_seen">Dispositivos USB que detecta el teléfono:</string>
+    <string name="usb_seen">Dispositivos USB detectados por el teléfono:</string>
     <string name="usb_device_line">%1$s (%2$s, clase %3$d, interfaces %4$s)</string>
     <string name="the_camera">La cámara</string>
     <string name="not_ptp_mode">%1$s: conexión establecida, pero no en modo PTP.\n\nEn el menú de la cámara, pon la conexión USB en PTP, PC remoto (PC Remote) o «Control remoto» (no Almacenamiento masivo / MTP) y vuelve a conectarla.</string>
@@ -232,15 +232,15 @@
     <string name="program_delay">Retardo antes de empezar (segundos)</string>
     <string name="program_frames">Número de tomas (0 = hasta detener)</string>
     <string name="program_interval">Intervalo, de inicio a inicio (segundos)</string>
-    <string name="program_bulb">Exposición Bulb (segundos, 0 = velocidad de la cámara)</string>
+    <string name="program_bulb">Exposición Bulb (segundos, 0 = velocidad de obturación de la cámara)</string>
     <string name="program_bracket">Horquillado de exposición (HDR)</string>
     <string name="program_stack">Apilado de enfoque: mover el enfoque tras cada toma</string>
     <string name="program_stack_note">El apilado de enfoque necesita visión en directo y un objetivo AF; empieza enfocando el punto más cercano.</string>
     <string name="ev_steps">Pasos de %1$s EV</string>
-    <string name="size_fine">Fino</string>
-    <string name="size_medium">Medio</string>
-    <string name="size_coarse">Grueso</string>
-    <string name="preset_single">Única</string>
+    <string name="size_fine">Pequeño</string>
+    <string name="size_medium">Mediano</string>
+    <string name="size_coarse">Grande</string>
+    <string name="preset_single">Toma única</string>
     <string name="preset_timer">Temporizador 10 s</string>
     <string name="preset_timelapse">Time-lapse</string>
     <string name="preset_hdr">HDR 5</string>
@@ -263,7 +263,7 @@
     <string name="status_exposing">exponiendo %1$s de %2$s</string>
     <string name="status_frame_saving">guardando</string>
     <string name="status_moving_focus">Moviendo el enfoque</string>
-    <string name="status_next_in">Toma %1$d lista · siguiente en %2$s</string>
+    <string name="status_next_in">Toma %1$d completada · siguiente en %2$s</string>
     <string name="finished">Terminado: %1$s</string>
     <string name="stopped">Detenido: %1$s</string>
     <string name="frame_skipped">Toma omitida: la cámara no ha podido enfocar</string>
@@ -271,7 +271,7 @@
     <string name="movie_recording">Grabación de vídeo</string>
     <string name="connect_failed">No se ha podido comunicar con la cámara (%1$s).\n\nApaga la cámara, espera 5 segundos y vuelve a encenderla (cámaras como la D70s a veces lo necesitan tras una conexión interrumpida), comprueba que su ajuste USB sea PTP y vuelve a conectarla.</string>
     <string name="link_lost_status">Se ha perdido la conexión con la cámara.\n\nApaga la cámara, espera 5 segundos, enciéndela y vuelve a conectarla.</string>
-    <string name="link_lost">Conexión con la cámara perdida</string>
+    <string name="link_lost">Se ha perdido la conexión con la cámara</string>
     <string name="a_file">Un archivo</string>
     <string name="the_photo">la foto</string>
     <string name="file_too_large">%1$s: demasiado grande para copiarlo al teléfono (%2$d MB), se queda en la tarjeta de la cámara</string>
@@ -279,11 +279,11 @@
     <string name="fetch_failed">No se ha podido obtener la foto: %1$s</string>
     <string name="live_view_failed">La visión en directo no se ha iniciado: %1$s</string>
     <string name="live_view_nothing">La cámara no ha enviado ninguna imagen, así que la visión en directo se ha desactivado. No se ha probado con cámaras %1$s: envía un registro.</string>
-    <string name="service_title">Control remoto en marcha</string>
+    <string name="service_title">Control remoto activo</string>
     <string name="service_movie">Grabando un vídeo</string>
     <string name="service_working">Trabajando…</string>
     <string name="setting_mode">Modo</string>
-    <string name="setting_shutter">Velocidad</string>
+    <string name="setting_shutter">Obturación</string>
     <string name="setting_aperture">Abertura</string>
     <string name="setting_iso_auto">ISO automático</string>
     <string name="setting_ev">Comp. exp.</string>

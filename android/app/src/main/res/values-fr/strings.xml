@@ -18,7 +18,7 @@
     <string name="live_view_on">Visée directe</string>
     <string name="live_view_off">Arrêter la visée directe</string>
     <string name="live_view_is_off">La visée directe est désactivée</string>
-    <string name="live_view_untested">La visée directe n\'a pas été testée avec cet appareil. Si l\'image reste vide, merci d\'envoyer un journal.</string>
+    <string name="live_view_untested">La visée directe n\'a pas été testée avec cet appareil. Si l\'image reste vide, merci d\'envoyer le journal de l\'application.</string>
     <string name="last_shot">Dernière photo</string>
     <string name="program">Programme de prise de vue</string>
     <string name="back">Retour à l\'écran de la caméra vidéo</string>
@@ -105,7 +105,7 @@
     <string name="anti_flicker_mains">Anti-scintillement (fréquence du secteur)</string>
     <string name="adjust_saved">Enregistré pour cette caméra et rétabli à la prochaine utilisation.</string>
     <string name="adjust_none">Cette caméra ne propose aucun réglage.</string>
-    <string name="adjust_reset_all">Tout remettre aux valeurs par défaut</string>
+    <string name="adjust_reset_all">Tout remettre aux valeurs par défaut de la caméra</string>
     <string name="adjust_row">"%1$s   %2$d %%   ›"</string>
     <string name="adjust_live">"%1$s : %2$d %%   ·   glissez à gauche ou à droite n\'importe où"</string>
     <string name="no_usb_host">Ce téléphone ne prend pas en charge les périphériques USB (hôte USB / OTG) et ne peut donc pas utiliser de caméra USB.</string>
@@ -135,7 +135,7 @@
     <string name="camera_not_ready">La caméra n\'est pas encore prête</string>
     <string name="stop_recording_first">Arrêtez d\'abord l\'enregistrement</string>
     <string name="no_resolutions">Cette caméra n\'a pas indiqué ses résolutions</string>
-    <string name="keep_current">Garder l\'actuelle</string>
+    <string name="keep_current">Conserver la valeur actuelle</string>
     <string name="zoom_unavailable">Le zoom et le miroir ne sont pas disponibles avec cette configuration.</string>
     <string name="rotated">Rotation : %1$d°</string>
     <string name="fill_screen">Remplir l\'écran</string>
@@ -160,7 +160,7 @@
     <string name="err_open_usb">impossible d\'ouvrir le périphérique USB</string>
     <string name="err_other_app">une autre application utilise l\'appareil</string>
     <string name="err_too_much_data">l\'appareil a envoyé %1$d Mo alors que %2$d Mo au maximum étaient attendus</string>
-    <string name="err_session">impossible d\'ouvrir une session</string>
+    <string name="err_session">impossible d\'établir une session avec l\'appareil</string>
     <string name="err_phone_refused_file">le téléphone a refusé de créer le fichier</string>
     <string name="err_set_bulb">réglez l\'appareil sur M ou B pour pouvoir utiliser la pose B</string>
     <string name="err_manual_focus">l\'appareil n\'a pas pu faire la mise au point et n\'autorise pas le téléphone à passer en mise au point manuelle. Réglez l\'objectif ou l\'appareil sur M (mise au point manuelle), ou visez un sujet plus contrasté</string>
@@ -180,7 +180,7 @@
     <string name="ptp_hardware_error">erreur matérielle de l\'appareil</string>
     <string name="ptp_mode_change_failed">échec du changement de mode</string>
     <string name="ptp_setting_not_supported">réglage non pris en charge</string>
-    <string name="bracket_needs_iso">le bracketing en mode M nécessite une sensibilité ISO fixe : en ISO auto, l\'appareil compense chaque changement de vitesse</string>
+    <string name="bracket_needs_iso">le bracketing en mode M nécessite une sensibilité ISO fixe : en ISO auto, l\'appareil compense chaque changement de la vitesse d\'obturation</string>
     <string name="bracket_needs_shutter">le bracketing en mode M nécessite une vitesse d\'obturation modifiable par le téléphone (pas la pose B)</string>
     <string name="bracket_unavailable">le bracketing nécessite une vitesse d\'obturation ou une correction d\'exposition que l\'appareil laisse modifier par le téléphone</string>
     <string name="no_usb_seen">Le téléphone ne détecte aucun périphérique USB. Vérifiez l\'adaptateur OTG ou le câble, et que l\'appareil est allumé.</string>
@@ -212,7 +212,7 @@
     <string name="transfer_changed">Transfert vers le téléphone : %1$s</string>
     <string name="transfer_all">JPEG et RAW</string>
     <string name="transfer_jpeg">JPEG uniquement</string>
-    <string name="transfer_off">désactivé (les photos restent sur la carte de l\'appareil)</string>
+    <string name="transfer_off">désactivé (les photos restent sur la carte mémoire de l\'appareil)</string>
     <string name="menu_gallery">Galerie</string>
     <string name="about_camera">À propos de cet appareil</string>
     <string name="menu_video_screen">Écran de la caméra vidéo USB</string>
@@ -232,14 +232,14 @@
     <string name="program_delay">Délai avant le début (secondes)</string>
     <string name="program_frames">Nombre de vues (0 = jusqu\'à l\'arrêt)</string>
     <string name="program_interval">Intervalle, de début à début (secondes)</string>
-    <string name="program_bulb">Pose B (secondes, 0 = vitesse de l\'appareil)</string>
+    <string name="program_bulb">Pose B (secondes, 0 = vitesse d\'obturation de l\'appareil)</string>
     <string name="program_bracket">Bracketing d\'exposition (HDR)</string>
     <string name="program_stack">Focus stacking : décaler la mise au point après chaque vue</string>
     <string name="program_stack_note">Le focus stacking nécessite la visée directe et un objectif AF ; commencez par le point le plus proche.</string>
-    <string name="ev_steps">Pas de %1$s IL</string>
-    <string name="size_fine">Fin</string>
+    <string name="ev_steps">Incréments de %1$s IL</string>
+    <string name="size_fine">Petit</string>
     <string name="size_medium">Moyen</string>
-    <string name="size_coarse">Grossier</string>
+    <string name="size_coarse">Grand</string>
     <string name="preset_single">Vue par vue</string>
     <string name="preset_timer">Retardateur 10 s</string>
     <string name="preset_timelapse">Time-lapse</string>
@@ -261,24 +261,24 @@
     <string name="status_frame">Vue %1$s</string>
     <string name="status_bracket">bracketing %1$d/%2$d</string>
     <string name="status_exposing">exposition %1$s sur %2$s</string>
-    <string name="status_frame_saving">enregistrement</string>
+    <string name="status_frame_saving">enregistrement en cours</string>
     <string name="status_moving_focus">Déplacement de la mise au point</string>
     <string name="status_next_in">Vue %1$d terminée · suivante dans %2$s</string>
     <string name="finished">Terminé : %1$s</string>
-    <string name="stopped">Arrêté : %1$s</string>
+    <string name="stopped">Arrêt : %1$s</string>
     <string name="frame_skipped">Vue ignorée : l\'appareil n\'a pas pu faire la mise au point</string>
     <string name="action_failed">Échec (%1$s) : %2$s</string>
     <string name="movie_recording">Enregistrement vidéo</string>
     <string name="connect_failed">Impossible de communiquer avec l\'appareil (%1$s).\n\nÉteignez l\'appareil, attendez 5 secondes et rallumez-le (des modèles comme le D70s en ont parfois besoin après une connexion interrompue), vérifiez que son réglage USB est PTP, puis rebranchez-le.</string>
     <string name="link_lost_status">La connexion avec l\'appareil a été perdue.\n\nÉteignez l\'appareil, attendez 5 secondes, rallumez-le, puis rebranchez-le.</string>
-    <string name="link_lost">Connexion à l\'appareil perdue</string>
+    <string name="link_lost">La connexion à l\'appareil est perdue</string>
     <string name="a_file">Un fichier</string>
     <string name="the_photo">la photo</string>
-    <string name="file_too_large">%1$s : trop volumineux pour être copié sur le téléphone (%2$d Mo), reste sur la carte de l\'appareil</string>
+    <string name="file_too_large">%1$s : trop volumineux pour être copié sur le téléphone (%2$d Mo), reste sur la carte mémoire de l\'appareil</string>
     <string name="copy_failed">Impossible de copier %1$s sur le téléphone : %2$s</string>
     <string name="fetch_failed">Impossible de récupérer la photo : %1$s</string>
     <string name="live_view_failed">La visée directe n\'a pas démarré : %1$s</string>
-    <string name="live_view_nothing">L\'appareil n\'a envoyé aucune image, la visée directe est donc désactivée. Elle n\'a pas été testée avec les appareils %1$s : merci d\'envoyer un journal.</string>
+    <string name="live_view_nothing">L\'appareil n\'a envoyé aucune image, la visée directe est donc désactivée. Elle n\'a pas été testée avec les appareils %1$s : merci d\'envoyer le journal de l\'application.</string>
     <string name="service_title">Télécommande active</string>
     <string name="service_movie">Enregistrement d\'une vidéo</string>
     <string name="service_working">En cours…</string>
