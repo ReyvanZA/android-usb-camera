@@ -45,6 +45,6 @@ class ToolsSheet(private val context: Context) {
 
     fun show() {
         dialog.setContentView(ScrollView(context).apply { addView(list) })
-        dialog.show()
+        dialog.showInFull()
     }
 }

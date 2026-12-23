@@ -32,13 +32,20 @@ class StreamServer(private val address: InetAddress, private val port: Int = POR
         socket = listening
         Thread({
             while (!closed) {
-                val client = try { listening.accept() } catch (e: java.io.IOException) { break }
+                val client = try { listening.accept() } catch (e: java.io.IOException) {
+                    if (closed || listening.isClosed) break
+                    Log.w(TAG, "a stream viewer could not connect", e)
+                    Thread.sleep(ACCEPT_RETRY_MS)
+                    continue
+                }
                 if (closed || clients.size >= MAX_CLIENTS) { quietly { client.close() }; continue }
                 clients[client] = false
                 Thread({ serve(client) }, "stream-client").apply { isDaemon = true }.start()
             }
         }, "stream-server").apply { isDaemon = true }.start()
     }
+
+    fun addressStillOurs() = try { NetworkInterface.getByInetAddress(address) != null } catch (e: java.net.SocketException) { false }
 
     fun publish(jpeg: ByteArray) = synchronized(lock) {
         frame = Frame((frame?.number ?: 0) + 1, jpeg)
@@ -116,6 +123,7 @@ class StreamServer(private val address: InetAddress, private val port: Int = POR
         private const val BACKLOG = 8
         const val MAX_CLIENTS = 8
         private const val READ_TIMEOUT_MS = 5000
+        private const val ACCEPT_RETRY_MS = 200L
         private const val NO_FRAME_MS = 30_000L
         private const val MAX_REQUEST = 8192
         private const val BOUNDARY = "usbcamframe"
@@ -139,11 +147,12 @@ class StreamServer(private val address: InetAddress, private val port: Int = POR
             out.flush()
         }
 
-        fun requestedPath(input: InputStream): String? {
+        fun requestedPath(input: InputStream, giveUpAt: Long = System.nanoTime() + READ_TIMEOUT_MS * 1_000_000L): String? {
             val text = StringBuilder()
             while (text.length < MAX_REQUEST && !text.endsWith("\r\n\r\n")) {
                 val c = input.read()
                 if (c < 0) break
+                if (System.nanoTime() - giveUpAt > 0) return null
                 text.append(c.toChar())
             }
             val words = text.lineSequence().firstOrNull().orEmpty().split(' ')

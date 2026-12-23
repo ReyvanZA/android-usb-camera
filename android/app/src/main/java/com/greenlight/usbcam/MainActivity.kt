@@ -24,6 +24,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.TextureView
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +34,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updateLayoutParams
 import com.greenlight.usbcam.databinding.ActivityMainBinding
 import com.herohan.uvcapp.CameraException
 import com.herohan.uvcapp.CameraHelper
@@ -61,6 +63,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     }
 
     private var cameraHelper: ICameraHelper? = null
+    private var selectedDevice: UsbDevice? = null
     private var currentDevice: UsbDevice? = null
     private var currentSize: Size? = null
     private var controls: CameraControls? = null
@@ -77,6 +80,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     private var recordingStartedAt = 0L
     private var smallWindow = false
     private var openingScreen = false
+    private var taggingVideo = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,9 +101,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             }
         })
 
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
-            showStatus(getString(R.string.no_usb_host))
-        }
+        if (!hasUsbHost) showIdleStatus()
         if (savedInstanceState == null) openRemoteIfStillsCameraAttached(intent)
     }
 
@@ -125,6 +127,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         refreshGalleryThumb()
 
         releaseAfterRecording = false
+        main.removeCallbacks(lateRelease)
         val missing = requiredPermissions().filterNot(::hasPermission)
         if (missing.isEmpty()) startCamera() else permissionLauncher.launch(missing.toTypedArray())
         binding.root.postDelayed({
@@ -141,11 +144,26 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     }
 
     private fun refreshIdleStatus() {
-        if (currentDevice != null || isFinishing || isDestroyed) return
-        val ptp = ptpCameraAttached()
-        if (ptp != null) showStatus(stillsCameraText(ptp)) { openRemote() }
-        else showStatus(getString(R.string.no_camera))
+        if (currentDevice == null && !isFinishing && !isDestroyed) showIdleStatus()
     }
+
+    private val hasUsbHost get() = packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
+
+    private fun showIdleStatus() {
+        val ptp = ptpCameraAttached()
+        when {
+            !hasUsbHost -> showStatus(getString(R.string.no_usb_host))
+            ptp != null -> showStatus(stillsCameraText(ptp)) { openRemote() }
+            !hasPermission(Manifest.permission.CAMERA) -> showPermissionStatus()
+            else -> showStatus(getString(R.string.no_camera))
+        }
+    }
+
+    private fun showPermissionStatus() = showStatus(getString(R.string.camera_permission)) {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
+
+    private val lateRelease = Runnable { if (releaseAfterRecording) releaseCamera() }
 
     override fun onStop() {
         super.onStop()
@@ -157,7 +175,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             releaseAfterRecording = true
             if (cameraHelper?.isRecording == true) cameraHelper?.stopRecording()
 
-            main.postDelayed({ if (releaseAfterRecording) releaseCamera() }, 8000)
+            main.postDelayed(lateRelease, 8000)
         } else {
             releaseCamera()
         }
@@ -268,10 +286,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             when {
-                !hasPermission(Manifest.permission.CAMERA) ->
-                    showStatus(getString(R.string.camera_permission)) {
-                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-                    }
+                !hasPermission(Manifest.permission.CAMERA) -> showPermissionStatus()
                 else -> {
                     if (requiredPermissions().any { !hasPermission(it) }) {
                         toast(getString(R.string.storage_refused), long = true)
@@ -290,20 +305,33 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     private fun startCamera() {
         if (cameraHelper != null) return
         triedFallback = false
-        cameraHelper = CameraHelper().apply {
-            setStateCallback(stateCallback)
+        val helper = CameraHelper()
+        cameraHelper = helper
+        helper.apply {
+            setStateCallback(CameraEvents(this))
             imageCaptureConfig = imageCaptureConfig
                 .setCaptureMode(IImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                 .setJpegCompressionQuality(prefs.jpegQuality)
 
             videoCaptureConfig = videoCaptureConfig.setAudioCaptureEnable(false)
 
-            deviceList?.firstOrNull { !com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }?.let { selectDevice(it) }
+            videoCameraOf(this)?.let { select(this, it) }
         }
+    }
+
+    private fun videoCameraOf(helper: ICameraHelper, except: UsbDevice? = null) =
+        helper.deviceList?.firstOrNull { it != except && !com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }
+
+    private fun select(helper: ICameraHelper, device: UsbDevice) {
+        selectedDevice = device
+        helper.selectDevice(device)
     }
 
     private fun releaseCamera() {
         releaseAfterRecording = false
+        recordAfterOpen = false
+        selectedDevice = null
+        main.removeCallbacks(recordingDidNotStart)
         cameraHelper?.release()
         cameraHelper = null
         onCameraGone()
@@ -314,28 +342,37 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         startCamera()
     }
 
-    private val stateCallback = object : ICameraHelper.StateCallback {
+    private inner class CameraEvents(private val helper: ICameraHelper) : ICameraHelper.StateCallback {
+        private val replaced get() = cameraHelper !== helper
+
         override fun onAttach(device: UsbDevice) {
+            if (replaced) return
             if (com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(device)) {
                 Log.i(TAG, "ignoring stills camera ${device.productName} on the video camera screen")
                 return
             }
+            if (currentDevice != null || (selectedDevice != null && selectedDevice != device)) {
+                Log.i(TAG, "${device.productName} waits, another camera is in use")
+                return
+            }
             Log.i(TAG, "attach ${device.productName} ${Prefs.deviceId(device)}")
             showStatus(getString(R.string.waiting_permission))
-            cameraHelper?.selectDevice(device)
+            select(helper, device)
         }
 
         override fun onDeviceOpen(device: UsbDevice, isFirstOpen: Boolean) {
+            if (replaced) return
             currentDevice = device
             prefs.activeCamera = Prefs.deviceId(device)
 
             val chosen = if (triedFallback) null else chooseSize(prefs.cameraSizes())
             Log.i(TAG, "opening ${chosen?.let { "${it.width}x${it.height}@${it.fps}" } ?: "at camera default"}")
-            if (chosen != null) cameraHelper?.openCamera(chosen) else cameraHelper?.openCamera()
+            if (chosen != null) helper.openCamera(chosen) else helper.openCamera()
         }
 
         override fun onCameraOpen(device: UsbDevice) {
-            val helper = cameraHelper ?: return
+            if (replaced) return
+            currentDevice = device
             helper.startPreview()
             val size = helper.previewSize
             currentSize = size
@@ -347,7 +384,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             if (firstTime && !triedFallback && wanted != null && size != null &&
                 (Prefs.sizeKey(wanted) != Prefs.sizeKey(size) || wanted.fps != size.fps)) {
                 Log.i(TAG, "first use of this camera: reopening at ${wanted.width}x${wanted.height}@${wanted.fps}")
-                binding.preview.post { restartCamera() }
+                binding.preview.post { if (!replaced) restartCamera() }
                 return
             }
 
@@ -377,28 +414,42 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         }
 
         override fun onCameraClose(device: UsbDevice) {
-            binding.preview.surfaceTexture?.let { cameraHelper?.removeSurface(it) }
+            if (replaced) return
+            binding.preview.surfaceTexture?.let { helper.removeSurface(it) }
             onCameraGone()
         }
 
         override fun onDeviceClose(device: UsbDevice) {}
 
         override fun onDetach(device: UsbDevice) {
-            if (cameraHelper?.isRecording == true) toast(getString(R.string.unplugged_recording), long = true)
+            if (replaced) return
+            if (selectedDevice != null && selectedDevice != device) {
+                Log.i(TAG, "${device.productName} unplugged, it was not in use")
+                return
+            }
+            if (helper.isRecording) toast(getString(R.string.unplugged_recording), long = true)
+            selectedDevice = null
+            triedFallback = false
             onCameraGone()
+            if (videoCameraOf(helper, except = device) != null) binding.preview.post { if (!replaced && selectedDevice == null) restartCamera() }
         }
 
         override fun onCancel(device: UsbDevice) {
+            if (replaced || currentDevice != null) return
+            selectedDevice = null
+            recordAfterOpen = false
             showStatus(getString(R.string.usb_declined))
         }
 
         override fun onError(device: UsbDevice, e: CameraException) {
             Log.e(TAG, "camera error ${e.code}", e)
+            if (replaced) return
             if (!triedFallback) {
                 triedFallback = true
                 toast(getString(R.string.resolution_fallback), long = true)
-                cameraHelper?.openCamera()
+                helper.openCamera()
             } else {
+                recordAfterOpen = false
                 val why = if (e.code == CameraException.CAMERA_OPEN_ERROR_BUSY) getString(R.string.open_busy) else getString(R.string.error_number, e.code)
                 showStatus(getString(R.string.open_failed, why))
             }
@@ -416,10 +467,10 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         val stamp = if (prefs.dateStamp) SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(takenAt) else null
         val quality = prefs.jpegQuality
         val frames = mutableListOf<ByteArray>()
-        setBusy(true)
+        showCapturing(true)
 
         fun done(error: String?) = runOnUiThread {
-            setBusy(false)
+            showCapturing(false)
             if (error != null) toast(getString(R.string.photo_not_saved, error), long = true)
             finished(error == null)
         }
@@ -502,8 +553,8 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             .setMessage(getString(R.string.too_high_text, "${size.width}×${size.height}", "${fit.width}×${fit.height}"))
             .setPositiveButton(R.string.switch_and_record) { _, _ ->
                 prefs.resolution = Prefs.sizeKey(fit)
-                recordAfterOpen = true
                 restartCamera()
+                recordAfterOpen = true
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -533,24 +584,28 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         val options = VideoCapture.OutputFileOptions.Builder(contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, recordValues).build()
 
         binding.record.isEnabled = false
+        main.removeCallbacks(recordingDidNotStart)
+        main.postDelayed(recordingDidNotStart, 5000)
         helper.startRecording(options, object : VideoCapture.OnVideoCaptureCallback {
             override fun onStart() = runOnUiThread {
+                main.removeCallbacks(recordingDidNotStart)
                 binding.record.isEnabled = true
                 binding.record.isActivated = true
                 recordingStartedAt = SystemClock.elapsedRealtime()
                 binding.timer.visibility = View.VISIBLE
-                tickTimer()
+                binding.timer.removeCallbacks(tickTimer)
+                tickTimer.run()
             }
 
             override fun onVideoSaved(results: VideoCapture.OutputFileResults) {
                 val saved = results.savedUri
                 if (plain || saved == null) { runOnUiThread { onVideoFinished(null) }; return }
-                runOnUiThread { setBusy(true) }
+                runOnUiThread { showTagging(true) }
                 val resolver = applicationContext.contentResolver
                 Thread({
                     val ok = MediaTags.tagVideo(resolver, saved, rotation, place, finalValues)
                     runOnUiThread {
-                        setBusy(false)
+                        showTagging(false)
                         onVideoFinished(if (ok) null else getString(R.string.video_untagged))
                     }
                 }, "tag-video").start()
@@ -558,6 +613,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
 
             override fun onError(code: Int, message: String, cause: Throwable?) = runOnUiThread {
                 Log.e(TAG, "video failed $code $message", cause)
+                main.removeCallbacks(recordingDidNotStart)
                 onRecordingEnded()
                 tools.stopMotion()
                 val reason = cause?.let { userMessage(it, texts) } ?: message
@@ -574,9 +630,22 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         if (releaseAfterRecording) releaseCamera()
     }
 
+    private val recordingDidNotStart = Runnable {
+        Log.w(TAG, "the recorder gave no answer")
+        if (cameraHelper?.isRecording == true) binding.record.isEnabled = true
+        else {
+            onRecordingEnded()
+            tools.stopMotion()
+            toast(getString(R.string.video_not_saved, getString(R.string.err_unexpected, "recorder")), long = true)
+        }
+    }
+
     private fun stopRecording() {
-        cameraHelper?.stopRecording()
+        val helper = cameraHelper ?: return
+        if (!helper.isRecording) return
+        helper.stopRecording()
         binding.record.isEnabled = false
+        binding.timer.removeCallbacks(tickTimer)
     }
 
     private fun onRecordingEnded() {
@@ -585,11 +654,13 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.timer.visibility = View.GONE
     }
 
-    private fun tickTimer() {
-        if (!binding.record.isActivated) return
-        val s = (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000
-        binding.timer.text = String.format(Locale.US, "● %d:%02d", s / 60, s % 60)
-        binding.timer.postDelayed({ tickTimer() }, 500)
+    private val tickTimer = object : Runnable {
+        override fun run() {
+            if (!binding.record.isActivated) return
+            val s = (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000
+            binding.timer.text = String.format(Locale.US, "● %d:%02d", s / 60, s % 60)
+            binding.timer.postDelayed(this, 500)
+        }
     }
 
     private var activeControl: SliderControl? = null
@@ -694,6 +765,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
         }
         binding.preview.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePreviewTransform() }
+        binding.overlay.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepInfoClearOfIcons() }
 
         val pinch = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean { setZoom(zoom * d.scaleFactor); return true }
@@ -772,6 +844,13 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.minimap.update(g.shownAspect, g.visibleArea(zoom, panX, panY, prefs.mirror))
     }
 
+    private fun keepInfoClearOfIcons() {
+        val margin = dp(if (binding.overlay.width >= dp(600)) 12 else 56)
+        val info = binding.infoColumn
+        if ((info.layoutParams as ViewGroup.MarginLayoutParams).topMargin != margin)
+            info.post { info.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = margin } }
+    }
+
     private fun setUpButtons() {
         binding.shutter.setOnClickListener { tools.shutterPressed() }
         binding.tools.setOnClickListener { tools.openSheet() }
@@ -809,11 +888,18 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.sideBar.visibility = if (on) View.VISIBLE else View.INVISIBLE
     }
 
-    private fun setBusy(busy: Boolean) {
-        binding.busy.visibility = if (busy) View.VISIBLE else View.GONE
-        capturing = busy
-        binding.shutter.isEnabled = tools.seriesRunning || (!busy && cameraHelper?.isCameraOpened == true)
+    private fun showCapturing(on: Boolean) {
+        capturing = on
+        showBusy()
+        binding.shutter.isEnabled = tools.seriesRunning || (!on && cameraHelper?.isCameraOpened == true)
     }
+
+    private fun showTagging(on: Boolean) {
+        taggingVideo = on
+        showBusy()
+    }
+
+    private fun showBusy() { binding.busy.visibility = if (capturing || taggingVideo) View.VISIBLE else View.GONE }
 
     private fun onCameraGone() {
         if (activeControl != null) exitAdjustMode()
@@ -826,13 +912,11 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
         binding.minimap.visibility = View.GONE
         binding.info.visibility = View.GONE
         setControlsEnabled(false)
-        setBusy(false)
+        showCapturing(false)
         tools.cameraGone()
         updateSmallWindow()
         onRecordingEnded()
-        val ptp = ptpCameraAttached()
-        if (ptp != null) showStatus(stillsCameraText(ptp)) { openRemote() }
-        else showStatus(getString(R.string.no_camera))
+        showIdleStatus()
     }
 
     private fun stillsCameraText(camera: UsbDevice) =
@@ -841,8 +925,8 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     private fun openRemote() = startActivity(Intent(this, com.greenlight.usbcam.remote.RemoteActivity::class.java))
 
     private fun ptpCameraAttached(): UsbDevice? =
-        (getSystemService(USB_SERVICE) as android.hardware.usb.UsbManager).deviceList.values
-            .firstOrNull { com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }
+        (getSystemService(USB_SERVICE) as? android.hardware.usb.UsbManager)?.deviceList?.values
+            ?.firstOrNull { com.greenlight.usbcam.ptp.PtpConnection.isPtpCamera(it) }
 
     private fun showStatus(text: String, onTap: (() -> Unit)? = null) = runOnUiThread {
         binding.status.text = text

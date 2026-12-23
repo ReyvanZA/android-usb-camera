@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -39,12 +38,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
 import androidx.preference.PreferenceManager
+import com.google.android.material.chip.ChipGroup
 import com.greenlight.usbcam.GalleryActivity
 import com.greenlight.usbcam.LocationTagger
 import com.greenlight.usbcam.Prefs
 import com.greenlight.usbcam.R
 import com.greenlight.usbcam.ShutterKeys
 import com.greenlight.usbcam.databinding.ActivityRemoteBinding
+import com.greenlight.usbcam.addPreset
 import com.greenlight.usbcam.dp
 import com.greenlight.usbcam.padForSystemBars
 import com.greenlight.usbcam.texts
@@ -270,7 +271,8 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         binding.shutter.isEnabled = connected
         binding.shutterLabel.text = when {
             Remote.running -> getString(R.string.stop_label)
-            d?.settings?.get(SettingKey.SHUTTER)?.current?.isBulb == true && program.isSingle -> if (Remote.bulbOpenSince > 0) getString(R.string.bulb_close) else getString(R.string.bulb_short)
+            Remote.bulbOpenSince > 0 -> getString(R.string.bulb_close)
+            d?.settings?.get(SettingKey.SHUTTER)?.current?.isBulb == true && program.isSingle -> getString(R.string.bulb_short)
             else -> ""
         }
         binding.program.text = program.summary(texts)
@@ -455,7 +457,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
                     toast(focusFailText(Remote.focusFailMode))
                 }
                 3 -> aboutCamera()
-                4 -> finish()
+                4 -> goBack()
             }
             true
         }
@@ -516,7 +518,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         }
         fill(program)
 
-        val presets = v.findViewById<LinearLayout>(R.id.presets)
+        val presets = v.findViewById<ChipGroup>(R.id.presets)
         val cam = Remote.driver
         if (cam?.canBulb == false) { bulb.isEnabled = false; bulb.setText("0") }
         listOfNotNull(
@@ -527,13 +529,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             (R.string.preset_stars to Program(frames = 0, intervalS = 32.0, bulbS = 30.0)).takeIf { cam?.canBulb != false },
             (R.string.preset_stack to Program(frames = 15, focusSteps = 3, focusSize = 1)).takeIf { cam?.canFocus != false },
         ).forEach { (name, p) ->
-            presets.addView(Button(this, null, 0, com.google.android.material.R.style.Widget_Material3_Button_TonalButton).apply {
-                setText(name)
-                isAllCaps = false
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = dp(6) }
-                setOnClickListener { fill(p) }
-            })
+            presets.addPreset(name) { fill(p) }
         }
 
         AlertDialog.Builder(this)

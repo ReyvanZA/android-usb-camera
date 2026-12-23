@@ -12,14 +12,13 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import com.google.android.material.chip.ChipGroup
 import com.greenlight.usbcam.databinding.ActivityMainBinding
 import com.greenlight.usbcam.remote.Program
 import java.io.ByteArrayOutputStream
@@ -64,6 +63,7 @@ class CaptureTools(
     val seriesRunning get() = series != null
     private val working get() = series != null || motion != null || server != null
     private val marking get() = prefs.peaking > 0 || prefs.zebra > 0
+    private val needsFrames get() = marking || motion != null || server?.wantsFrames == true
 
     private fun queue(executor: ExecutorService, task: () -> Unit): Boolean =
         try { executor.execute(task); true } catch (e: RejectedExecutionException) { Log.w(TAG, "screen closed, skipped a frame", e); false }
@@ -132,7 +132,7 @@ class CaptureTools(
         override fun run() {
             if (!visible || !(working || marking)) { looping = false; return }
             safe("capture tools") { tick(SystemClock.elapsedRealtime()) }
-            main.postDelayed(this, TICK_MS)
+            main.postDelayed(this, if (needsFrames) TICK_MS else SLOW_TICK_MS)
         }
     }
 
@@ -144,6 +144,7 @@ class CaptureTools(
             if (motion != null) motionTap.offer(binding.preview, aspect, now)
             if (server?.wantsFrames == true) streamTap.offer(binding.preview, aspect, now)
         }
+        server?.let { checkAddress(it, now) }
         showStatus()
     }
 
@@ -278,6 +279,7 @@ class CaptureTools(
                 return
             }
             server = fresh
+            addressMissing = 0
             refresh()
         }
         val url = server?.url ?: return
@@ -292,6 +294,27 @@ class CaptureTools(
 
     private fun share(url: String) = safe("share address") {
         activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), null))
+    }
+
+    private var addressCheckedAt = 0L
+    private var addressMissing = 0
+
+    private fun checkAddress(sharing: StreamServer, now: Long) {
+        if (now - addressCheckedAt < ADDRESS_CHECK_MS) return
+        addressCheckedAt = now
+        queue(analysis) {
+            val there = sharing.addressStillOurs()
+            main.post { if (server === sharing) addressSeen(there) }
+        }
+    }
+
+    private fun addressSeen(there: Boolean) {
+        addressMissing = if (there) 0 else addressMissing + 1
+        if (addressMissing < 2) return
+        Log.i(TAG, "the network used for sharing is gone, sharing stopped")
+        stopStream()
+        refresh()
+        toast(activity.getString(R.string.stream_failed, activity.getString(R.string.stream_no_network)))
     }
 
     private fun stopStream() {
@@ -350,20 +373,12 @@ class CaptureTools(
             interval.setText(if (p.intervalS % 1.0 == 0.0) p.intervalS.toInt().toString() else p.intervalS.toString())
         }
         fill(prefs.series)
-        val presets = v.findViewById<LinearLayout>(R.id.presets)
+        val presets = v.findViewById<ChipGroup>(R.id.presets)
         listOf(
             R.string.preset_single to Program(),
             R.string.preset_timer to Program(delayS = 10),
             R.string.preset_timelapse to Program(frames = 300, intervalS = 5.0),
-        ).forEach { (name, p) ->
-            presets.addView(Button(activity, null, 0, com.google.android.material.R.style.Widget_Material3_Button_TonalButton).apply {
-                setText(name)
-                isAllCaps = false
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = activity.dp(6) }
-                setOnClickListener { fill(p) }
-            })
-        }
+        ).forEach { (name, p) -> presets.addPreset(name) { fill(p) } }
         AlertDialog.Builder(activity)
             .setTitle(R.string.timer_title)
             .setView(v)
@@ -406,6 +421,8 @@ class CaptureTools(
 
     companion object {
         private const val TICK_MS = 40L
+        private const val SLOW_TICK_MS = 100L
+        private const val ADDRESS_CHECK_MS = 5000L
         private const val STREAM_QUALITY = 75
         private val GRIDS = listOf(R.string.label_off, R.string.grid_thirds, R.string.grid_cross)
         private val STRENGTHS = listOf(R.string.label_off, R.string.strength_low, R.string.strength_medium, R.string.strength_high)

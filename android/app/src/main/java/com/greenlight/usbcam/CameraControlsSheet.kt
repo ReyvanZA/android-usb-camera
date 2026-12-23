@@ -26,7 +26,7 @@ class CameraControlsSheet(
     fun show() {
         build()
         dialog.setContentView(ScrollView(context).apply { addView(list) })
-        dialog.show()
+        dialog.showInFull()
     }
 
     private fun build() {

@@ -9,9 +9,7 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="8dp">
 
-        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
-            <LinearLayout android:id="@+id/presets" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
-        </HorizontalScrollView>
+        <com.google.android.material.chip.ChipGroup android:id="@+id/presets" android:layout_width="match_parent" android:layout_height="wrap_content" />
 
         <TextView style="@style/ProgramLabel" android:text="@string/program_delay" />
         <EditText android:id="@+id/delay" style="@style/ProgramField" android:inputType="number" />

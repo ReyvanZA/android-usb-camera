@@ -75,6 +75,7 @@ object Remote {
     @Volatile var lastPreview: Bitmap? = null; private set
     @Volatile var lastName: String? = null; private set
     @Volatile var lastSavedUri: Uri? = null; private set
+    private var lastSavedShot: String? = null
     @Volatile var shotsThisSession = 0; private set
 
     @Volatile var progress: String? = null; private set
@@ -344,11 +345,14 @@ object Remote {
                 transfer = false
                 message(str(R.string.file_too_large, name ?: str(R.string.a_file), Transfer.megabytes(size)))
             }
+            val shot = name?.substringBeforeLast('.')
+            if (shot == null || shot != lastSavedShot) lastSavedUri = null
             if (transfer || wantPreview) {
                 try {
                     val bytes = d.download(f.handle)
                     if (transfer) {
                         lastSavedUri = save(name, bytes, isJpeg)
+                        lastSavedShot = shot
                     }
                     if (isJpeg) {
                         val full = decodeFit(bytes, 2048)
@@ -415,7 +419,8 @@ object Remote {
                 liveStartedAt = SystemClock.elapsedRealtime()
                 liveFrames = 0
                 changed()
-                post(exec) { frameLoop(exec) }
+                val run = ++frameRun
+                post(exec) { frameLoop(exec, run) }
             } catch (t: Throwable) {
                 Log.w(TAG, "live view start", t)
                 liveViewWanted = false
@@ -436,6 +441,7 @@ object Remote {
     private const val LIVE_FIRST_FRAME_MS = 5000L
     private var liveStartedAt = 0L
     private var liveFrames = 0
+    @Volatile private var frameRun = 0
 
     private fun liveViewGaveNothing(d: CameraDriver): Boolean {
         if (liveFrames > 0 || running || SystemClock.elapsedRealtime() - liveStartedAt < LIVE_FIRST_FRAME_MS) return false
@@ -448,12 +454,12 @@ object Remote {
         return true
     }
 
-    private fun frameLoop(exec: ScheduledExecutorService) {
-        if (exec !== cam || !liveViewOn) return
+    private fun frameLoop(exec: ScheduledExecutorService, run: Int) {
+        if (exec !== cam || !liveViewOn || run != frameRun) return
         val d = driver ?: return
         if (!visible) {
             if (liveFrames == 0) liveStartedAt = SystemClock.elapsedRealtime()
-            try { exec.schedule({ frameLoop(exec) }, 300, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
+            try { exec.schedule({ frameLoop(exec, run) }, 300, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
             return
         }
         var delay = 15L
@@ -480,7 +486,7 @@ object Remote {
             if (d.ptp.closed) return
             delay = 500
         }
-        try { exec.schedule({ frameLoop(exec) }, delay, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
+        try { exec.schedule({ frameLoop(exec, run) }, delay, TimeUnit.MILLISECONDS) } catch (e: RejectedExecutionException) {}
     }
 
     fun set(key: SettingKey, choice: Choice) = run(key.name, key.text) { it.set(key, choice) }
@@ -498,7 +504,7 @@ object Remote {
                 releaseIfUnused()
             }
         } else {
-            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; liveStartedAt = SystemClock.elapsedRealtime(); liveFrames = 0; cam?.let { e -> post(e) { frameLoop(e) } } }
+            if (!liveViewOn && it.canLiveView) { it.liveViewStart(); liveViewOn = true; liveViewWanted = true; liveStartedAt = SystemClock.elapsedRealtime(); liveFrames = 0; cam?.let { e -> val run = ++frameRun; post(e) { frameLoop(e, run) } } }
             it.movieStart(); movieOn = true
             keepAlive()
         }
@@ -506,6 +512,7 @@ object Remote {
 
     fun shutter(program: Program) {
         if (running) { stopProgram(); return }
+        if (handBulb) { toggleHandBulb(); return }
         val d = driver ?: return
         val bulbSet = d.settings[SettingKey.SHUTTER]?.current?.isBulb == true
         if (program.isSingle && bulbSet && d.canBulb) { toggleHandBulb(); return }

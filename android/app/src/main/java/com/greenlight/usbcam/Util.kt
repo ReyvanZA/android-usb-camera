@@ -7,9 +7,14 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -23,6 +28,19 @@ inline fun safe(what: String, block: () -> Unit) {
 }
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+fun BottomSheetDialog.showInFull() {
+    behavior.skipCollapsed = true
+    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    show()
+}
+
+fun ChipGroup.addPreset(@StringRes name: Int, onTap: () -> Unit) {
+    addView(Chip(context).apply {
+        setText(name)
+        setOnClickListener { onTap() }
+    })
+}
 
 fun padForSystemBars(view: View, extra: Int = 0, consume: Boolean = false) {
     ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->

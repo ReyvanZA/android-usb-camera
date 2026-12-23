@@ -8,6 +8,8 @@ USB host API (works without the phone maker's external-camera support).
 - Opens at the camera's native (largest) resolution and highest frame rate by default.
 - First use of a camera: reads its modes, remembers them, reopens at the chosen mode.
 - Resolution and frame rate are chosen per camera (Settings or Camera adjustments) and remembered.
+- With two USB video cameras on a hub, the one in use keeps the screen. The other one takes over when the first is unplugged.
+- Connecting a Bluetooth shutter or keyboard, docking the phone or switching dark mode doesn't interrupt a recording or a series.
 - If a mode fails to open, falls back to the camera's default and says so.
 
 ## Photos

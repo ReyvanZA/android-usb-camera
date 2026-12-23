@@ -109,6 +109,15 @@ class LeakGuardTest {
         assertTrue("detached() must mark the link gone and leave the close to the camera thread", detached.contains("abandon()") && !detached.contains(".close()"))
     }
 
+    @Test fun cameraScreensSurviveKeyboardsDocksAndRotation() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        for (screen in listOf(".MainActivity", ".remote.RemoteActivity")) {
+            val handled = manifest.substringAfter("android:name=\"$screen\"").substringAfter("android:configChanges=\"").substringBefore('"').split('|')
+            val missing = listOf("orientation", "screenSize", "smallestScreenSize", "screenLayout", "keyboard", "keyboardHidden", "navigation", "uiMode") - handled.toSet()
+            assertTrue("$screen restarts, and drops the camera, when $missing changes", missing.isEmpty())
+        }
+    }
+
     @Test fun foregroundServiceFollowsEveryBusyState() {
         val service = sources.getValue("RemoteService.kt")
         assertTrue("the service must not look at Remote.running alone", !service.contains("Remote.running"))

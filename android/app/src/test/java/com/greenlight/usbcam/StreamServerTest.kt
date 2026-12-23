@@ -80,6 +80,16 @@ class StreamServerTest {
         ServerSocket(used, 1, InetAddress.getLoopbackAddress()).close()
     }
 
+    @Test fun slowRequestsAreCutOff() {
+        val request = "GET /x HTTP/1.1\r\n\r\n".byteInputStream()
+        assertNull(StreamServer.requestedPath(request, giveUpAt = System.nanoTime() - 1))
+    }
+
+    @Test fun noticesWhenItsAddressIsGone() {
+        assertTrue(server.addressStillOurs())
+        assertFalse(StreamServer(InetAddress.getByName("192.0.2.1"), 0).addressStillOurs())
+    }
+
     @Test fun keysAreLongAndDifferent() {
         val keys = (1..50).map { StreamServer(InetAddress.getLoopbackAddress(), 0).key }
         assertEquals(50, keys.toSet().size)
