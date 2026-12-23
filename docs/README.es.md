@@ -19,6 +19,8 @@
 | Ajuste del contraste en una cámara de vídeo USB | Time-lapse con una Nikon D70s |
 |---|---|
 | ![Ajuste del contraste en una cámara de vídeo USB](screenshots/adjust-es.webp) | ![Time-lapse con una Nikon D70s](screenshots/remote-es.webp) |
+| **Herramientas de captura** | **Time-lapse con cuadrícula, nivel y resaltado de enfoque** |
+| ![Herramientas de captura](screenshots/tools-es.webp) | ![Time-lapse con cuadrícula, nivel y resaltado de enfoque](screenshots/aids-es.webp) |
 
 <sub>Las pantallas se han generado a partir de los diseños de la app. La flor y el lago son ilustraciones, no fotos hechas con la app.</sub>
 
@@ -78,6 +80,7 @@ Para actualizar, instala el archivo nuevo encima de la versión anterior. Los aj
 
 ## Primeros pasos
 - **Cámara de vídeo USB:** conéctala, toca **Aceptar** cuando Android pida acceso al USB y aparecerá la imagen. El botón blanco hace una foto y el rojo graba vídeo.
+- **Herramientas de captura:** toca el icono del cronómetro, arriba a la derecha, para usar el temporizador, el time-lapse, la captura por movimiento, la imagen en otro dispositivo, la ventana pequeña y las ayudas de imagen.
 - **Cámara de fotos:** elige el modo USB que indica la tabla anterior, enciende la cámara y conéctala. La app abre automáticamente la pantalla **Control remoto de cámara**. Toca un ajuste para cambiarlo o el botón de programa para preparar un time-lapse u otra serie.
 
 Si la cámara no responde, apágala, espera 5 segundos, enciéndela y vuelve a conectarla.

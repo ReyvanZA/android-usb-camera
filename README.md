@@ -19,6 +19,8 @@
 | Adjusting contrast on a USB video camera | Time-lapse on a Nikon D70s |
 |---|---|
 | ![Adjusting contrast on a USB video camera](docs/screenshots/adjust-en.webp) | ![Time-lapse on a Nikon D70s](docs/screenshots/remote-en.webp) |
+| **Capture tools** | **Time-lapse with grid, level and focus peaking** |
+| ![Capture tools](docs/screenshots/tools-en.webp) | ![Time-lapse with grid, level and focus peaking](docs/screenshots/aids-en.webp) |
 
 <sub>The screens are drawn from the app's own layouts. The flower and the lake are illustrations, not photos taken with the app.</sub>
 
@@ -76,6 +78,7 @@ To update, install the new file over the old version. Your settings and photos a
 
 ## Quick start
 - **USB video camera:** plug it in, tap **OK** when Android asks for USB access, and the picture appears. The white button takes a photo, the red button records video.
+- **Capture tools:** tap the stopwatch icon at the top right for the timer, time-lapse, motion capture, live sharing, the small window and the picture aids.
 - **Stills camera:** set its USB mode as shown in the table above, switch it on and plug it in. The app opens the **Camera remote** screen by itself. Tap a setting to change it, tap the program button to set up a time-lapse or another series.
 
 If the camera does not answer, switch it off, wait 5 seconds, switch it on and plug it in again.
