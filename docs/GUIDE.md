@@ -63,19 +63,20 @@ With two video cameras on a USB hub, the one in use keeps the screen. The other 
 
 **Screen layout**
 
+The shutter, record and gallery buttons are at the bottom when you hold the phone upright, and in a column on the right when you hold it sideways.
+
 | Where | Control | What it does |
 |---|---|---|
-| Bottom centre | White shutter button | Take a full-resolution photo (saved to *Pictures/USB Cam*) |
+| Capture buttons | White shutter button | Take a full-resolution photo (saved to *Pictures/USB Cam*). The gallery thumbnail changes to the new photo when it is saved |
 | Next to the shutter | Red record button | Start / stop video (saved to *Movies/USB Cam*), with a timer at the top |
-| Bottom left | Thumbnail | Opens the gallery of everything USB Cam has saved. Tap to view, long-press to share or delete |
+| Next to the shutter | Thumbnail | Opens the gallery of everything USB Cam has saved, grouped by day. Tap to view, long-press to share or delete |
 | Right edge | Vertical slider | Zoom 1–4× (pinch works too, double-tap toggles 1×/2×). Drag the picture to pan when zoomed; the small square top-left shows where you are |
 | Right edge | Rotate | Turns the picture 90°. Photos and videos are saved the same way round |
 | Right edge | Fit / fill | Show the whole picture, or fill the screen |
 | Top right | Camera icon | Opens the camera remote |
 | Top right | Stopwatch icon | **Capture tools**: timer, motion capture, showing the picture on another device, small window, grid, level, focus peaking and zebra. See [below](#capture-tools) |
 | Top right | Sliders icon | **Camera adjustments**: exposure, focus, white balance, brightness, contrast, gain, anti-flicker and more (only what the camera supports). Tap one to adjust it full screen by dragging left/right; **Reset** and **Done** at the bottom. Saved per camera |
-| Top right | Document icon | The log, see [below](#sending-a-log-when-something-goes-wrong) |
-| Top right | Gear | **Settings**: resolution and frame rate, mirror, photo quality, anti-blur (best of 1/3/5 shots), sharpening, date and location, video bitrate and sound, copying photos from a stills camera, volume keys, small window, keep screen awake, show camera info |
+| Top right | Gear | **Settings**: resolution and frame rate, mirror, photo quality, anti-blur (best of 1/3/5 shots), sharpening, date and location, video bitrate and sound, copying photos from a stills camera, volume keys, small window, keep screen awake, show camera info, and the log (see [below](#sending-a-log-when-something-goes-wrong)) |
 
 Tips
 - **Blurry photos?** Settings → Anti-blur takes 3 or 5 shots and keeps the sharpest. Sharpening adds extra crispness.
@@ -118,17 +119,16 @@ If it says it couldn't talk to the camera: switch the camera **off, wait 5 secon
 | Where | Control | What it does |
 |---|---|---|
 | Middle | Live view or last shot | Live view (Canon EOS, Nikon, Sony, Fujifilm, Panasonic and Olympus bodies that have it, with fps; untested, see below). On cameras without live view, each new photo is shown full screen as a review |
-| Bottom, above the shutter | Settings chips | Mode, shutter speed, aperture, ISO, exposure compensation, white balance, focus mode. Tap one to pick a value; greyed out when the camera's dial controls it |
-| Bottom centre | Shutter | Takes a picture with the current program. With the camera on **Bulb** and the *Single* program, tap once to open the shutter and again to close it. Shows **STOP** while a program runs |
-| Right of the shutter | Program | Pick or edit a shooting program (below) |
-| Bottom left | Last shot | Thumbnail of the newest photo |
-| Top right | Histogram | Brightness or RGB histogram from live view or the last shot, with clipping warnings. Tap to cycle brightness / RGB / hidden |
-| Top right | Live view | Turns live view on or off |
+| Above the shutter, or along the bottom when held sideways | Settings chips | Mode, shutter speed, aperture, ISO, exposure compensation, white balance, focus mode. Tap one to pick a value; greyed out when the camera's dial controls it |
+| Capture buttons | Shutter | Takes a picture with the current program. With the camera on **Bulb** and the *Single* program, tap once to open the shutter and again to close it. Shows **STOP** while a program runs |
+| Next to the shutter | Program | Pick or edit a shooting program (below) |
+| Next to the shutter | Last shot | Thumbnail of the newest photo |
+| Top left | Histogram | Brightness or RGB histogram from live view or the last shot, with clipping warnings. Tap it to change between brightness, RGB and hidden, or choose under ⋮ |
+| Top right | Eye icon | Turns live view on or off |
 | Top right | Lightning | Flash mode (only if the camera reports one) |
-| Top right | Document icon | The log |
-| Top right | Gear | Menu: **Transfer photos to phone**, **If focus fails**, **About this camera** and more |
-| Right edge | AF, near / far | Autofocus, or step the lens focus (long-press for bigger steps, double arrow for the biggest) |
-| Right edge | ● REC | Start / stop movie recording on the camera |
+| Top right | ⋮ | Options: **Transfer photos to phone**, **If focus fails**, **Histogram**, the gallery, **About this camera**, the video camera screen, the log and the settings |
+| Above the settings chips | AF, near (flower) / far (mountain) | Autofocus, or step the lens focus (long-press for bigger steps, the outer buttons for the biggest) |
+| Next to the focus buttons | ● REC | Start / stop movie recording on the camera |
 
 ### Shooting programs
 Like a timer remote. Presets: **Single**, **Self-timer**, **Time-lapse**, **HDR 5**, **Star trails**, **Focus stack**. Or set your own:
@@ -141,7 +141,7 @@ Like a timer remote. Presets: **Single**, **Self-timer**, **Time-lapse**, **HDR 
 Long programs keep running with the screen off. A notification shows progress and has a **Stop** button. Keep the phone charged for long time-lapses.
 
 ### Getting the photos onto the phone
-Menu → **Transfer photos to phone** (or Settings → Camera remote):
+⋮ → **Transfer photos to phone** (or Settings → Camera remote):
 - **Off**: photos stay on the camera's card (the review image is still shown).
 - **JPEG only**: JPEGs are copied to *Pictures/USB Cam*.
 - **JPEG and RAW**: RAW files go to *Download/USB Cam*.
@@ -170,7 +170,7 @@ Live view is untested on every brand. The app says so the first time it starts o
 USB Cam keeps its own log of what happened with the camera (USB details, every command sent to a stills camera, errors). You don't need a computer or adb, which helps because the camera is using the phone's USB port.
 
 1. Make the problem happen (for example, plug in the camera and wait for the error).
-2. Tap the **document icon** at the top right of the main screen or the camera remote screen. The **Log** screen opens.
+2. Open **Settings** (the gear on the main screen) and tap **Show the log** under **About**. In the camera remote, tap **⋮** and then **Show the log**.
 3. Tap **Refresh** to load the newest lines.
 4. Tap **Share** and pick an app (email, a messaging app, Google Drive…), or tap **Copy** and paste it into a message or bug report.
 5. Say what you did and what you expected to happen.

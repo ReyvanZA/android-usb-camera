@@ -8,11 +8,19 @@ import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 object Gallery {
     data class Item(val uri: Uri, val mime: String, val dateAdded: Long, val durationMs: Long = 0) {
         val isVideo get() = mime.startsWith("video")
     }
+
+    fun byDay(items: List<Item>, zone: ZoneId): List<Pair<LocalDate, List<Item>>> =
+        items.groupBy { dayOf(it.dateAdded, zone) }.toList()
+
+    fun dayOf(seconds: Long, zone: ZoneId): LocalDate = Instant.ofEpochSecond(seconds).atZone(zone).toLocalDate()
 
     fun all(context: Context): List<Item> =
         (query(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/jpeg", "${MediaFiles.PHOTO_DIR}/", Int.MAX_VALUE) +
@@ -53,7 +61,7 @@ object Gallery {
     @Suppress("DEPRECATION")
     fun thumbnail(context: Context, item: Item): Bitmap? = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            context.contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
+            context.contentResolver.loadThumbnail(item.uri, Size(360, 360), null)
         } else {
             val id = ContentUris.parseId(item.uri)
             if (item.mime.startsWith("video"))

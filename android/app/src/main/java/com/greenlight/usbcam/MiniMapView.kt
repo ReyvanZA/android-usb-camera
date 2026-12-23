@@ -14,8 +14,14 @@ class MiniMapView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val visible = RectF(0f, 0f, 1f, 1f)
     private val drawn = RectF()
 
-    private val bg = Paint().apply { color = Color.argb(110, 0, 0, 0) }
-    private val frame = Paint().apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f * resources.displayMetrics.density; isAntiAlias = true }
+    private val corner = 6f * resources.displayMetrics.density
+
+    init {
+        setBackgroundResource(R.drawable.pill_bg)
+        clipToOutline = true
+    }
+
+    private val frame = Paint().apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 1.5f * resources.displayMetrics.density; isAntiAlias = true }
     private val area = Paint().apply { color = Color.argb(140, 255, 255, 255); isAntiAlias = true }
     private val areaEdge = Paint().apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 1.5f * resources.displayMetrics.density; isAntiAlias = true }
 
@@ -33,11 +39,10 @@ class MiniMapView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        canvas.drawRect(0f, 0f, w, h, bg)
         drawn.set(visible.left * w, visible.top * h, visible.right * w, visible.bottom * h)
         canvas.drawRect(drawn, area)
         canvas.drawRect(drawn, areaEdge)
         val inset = frame.strokeWidth / 2
-        canvas.drawRect(inset, inset, w - inset, h - inset, frame)
+        canvas.drawRoundRect(inset, inset, w - inset, h - inset, corner, corner, frame)
     }
 }

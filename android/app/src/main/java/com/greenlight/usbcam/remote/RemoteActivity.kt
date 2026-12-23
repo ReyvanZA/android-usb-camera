@@ -13,8 +13,13 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -23,12 +28,10 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.Spinner
 import android.widget.TextView
-import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
@@ -39,15 +42,22 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
 import androidx.preference.PreferenceManager
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.greenlight.usbcam.GalleryActivity
 import com.greenlight.usbcam.LocationTagger
+import com.greenlight.usbcam.LogActivity
+import com.greenlight.usbcam.OptionsSheet
 import com.greenlight.usbcam.Prefs
 import com.greenlight.usbcam.R
+import com.greenlight.usbcam.SettingsActivity
 import com.greenlight.usbcam.ShutterKeys
 import com.greenlight.usbcam.databinding.ActivityRemoteBinding
 import com.greenlight.usbcam.addPreset
+import com.greenlight.usbcam.arrangeWhenSizeChanges
 import com.greenlight.usbcam.dp
+import com.greenlight.usbcam.notice
 import com.greenlight.usbcam.padForSystemBars
+import com.greenlight.usbcam.placeCaptureBar
 import com.greenlight.usbcam.texts
 import com.greenlight.usbcam.ptp.Ptp
 import com.greenlight.usbcam.ptp.CameraTexts
@@ -73,6 +83,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         setContentView(binding.root)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         padForSystemBars(binding.overlay)
+        arrangeWhenSizeChanges(binding.overlay, binding.captureBar, ::arrangeControls)
 
         program = Program.load(prefs.sp)
         histMode = prefs.sp.getInt("remote_histogram", 1)
@@ -157,7 +168,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
                 else getString(R.string.usb_seen) + "\n" + devices.joinToString("\n") { PtpConnection.describe(it, getString(R.string.usb_device_line)) }
             showStatus(if (other != null)
                 getString(R.string.not_ptp_mode, other.productName ?: getString(R.string.the_camera)) + "\n\n" + seen
-                else getString(R.string.no_ptp_camera) + "\n\n" + seen)
+                else getString(R.string.no_ptp_title) + "\n\n" + getString(R.string.no_ptp_camera) + "\n\n" + seen)
             return
         }
         if (usb.hasPermission(cam)) {
@@ -268,6 +279,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         binding.progress.text = Remote.status
         binding.progress.visibility = if (Remote.status != null) View.VISIBLE else View.GONE
 
+        binding.captureBar.visibility = if (connected || Remote.lastThumb != null) View.VISIBLE else View.INVISIBLE
         binding.shutter.isEnabled = connected
         binding.shutterLabel.text = when {
             Remote.running -> getString(R.string.stop_label)
@@ -279,14 +291,16 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         binding.program.visibility = if (connected) View.VISIBLE else View.INVISIBLE
 
         binding.liveToggle.visibility = if (d?.canLiveView == true) View.VISIBLE else View.GONE
-        binding.liveToggle.text = getString(if (Remote.liveViewWanted) R.string.live_view_off else R.string.live_view_on)
+        binding.liveToggle.setImageResource(if (Remote.liveViewWanted) R.drawable.ic_visibility else R.drawable.ic_visibility_off)
+        binding.liveToggle.contentDescription = getString(if (Remote.liveViewWanted) R.string.live_view_off else R.string.live_view_on)
+        binding.liveToggle.tooltipText = binding.liveToggle.contentDescription
         val focus = d?.canFocus == true
         listOf(binding.focusFar1, binding.focusFar3, binding.focusNear1, binding.focusNear3)
             .forEach { it.visibility = if (focus) View.VISIBLE else View.GONE }
         binding.af.visibility = if (d?.canAutofocus == true) View.VISIBLE else View.GONE
         if (d != null && Remote.liveViewOn && !d.liveViewTested) noteUntestedLiveView(d.model)
         binding.movie.visibility = if (d?.canMovie == true) View.VISIBLE else View.GONE
-        keepSettingsClearOfSideButtons(focus || d?.canAutofocus == true || d?.canMovie == true)
+        binding.focusRow.visibility = if (focus || d?.canAutofocus == true || d?.canMovie == true) View.VISIBLE else View.GONE
         binding.movie.text = if (Remote.movieOn) getString(R.string.rec_stop) else getString(R.string.rec)
 
         Remote.lastThumb?.let { if (binding.thumb.tag !== it) { binding.thumb.setImageBitmap(it); binding.thumb.tag = it } }
@@ -302,11 +316,23 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         renderSettings(d?.settings?.values?.toList().orEmpty(), d?.isoAuto == true)
     }
 
-    private fun keepSettingsClearOfSideButtons(shown: Boolean) {
-        val margin = if (shown) dp(92) else 0
-        val scroll = binding.settingsScroll
-        if ((scroll.layoutParams as ViewGroup.MarginLayoutParams).marginEnd != margin)
-            scroll.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = margin }
+    private var noticesAbove: View? = null
+
+    private fun arrangeControls(width: Int, height: Int) {
+        val wide = placeCaptureBar(binding.overlay, binding.captureBar, width, height)
+        noticesAbove = if (wide) null else binding.controls
+        val bar = resources.getDimensionPixelSize(R.dimen.capture_bar)
+        val edge = if (wide) bar else 0
+        val roomBesideBack = width >= dp(600)
+        binding.status.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = edge / 2 }
+        binding.topBar.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = maxOf(edge, dp(4)) }
+        binding.controls.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = edge; bottomMargin = if (wide) dp(12) else bar }
+        binding.focusRow.updateLayoutParams { this.width = minOf(width - edge, dp(520)) }
+        binding.infoColumn.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = dp(if (roomBesideBack) 16 else 56)
+            marginStart = dp(if (roomBesideBack) 56 else 12)
+        }
+        binding.info.maxWidth = if (roomBesideBack) width - edge - dp(56 + 3 * 48 + 16) else width - dp(24)
     }
 
     private fun noteUntestedLiveView(model: String) {
@@ -326,10 +352,10 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             val chip = TextView(this).apply {
                 val value = s.current?.let { CameraTexts.label(texts, it.label) } ?: "–"
                 val auto = s.key == SettingKey.ISO && isoAuto && s.current?.number != null
-                text = "${getString(s.key.text)}\n${if (auto) getString(R.string.auto_suffix, value) else value}"
+                text = chipText(getString(s.key.text), if (auto) getString(R.string.auto_suffix, value) else value)
                 gravity = Gravity.CENTER
-                setTextColor(if (s.canChange) 0xFFFFFFFF.toInt() else 0xAAFFFFFF.toInt())
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(if (s.canChange) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 setBackgroundResource(R.drawable.chip_bg)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 minWidth = dp(72)
@@ -344,10 +370,16 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         }
     }
 
+    private fun chipText(name: String, value: String) = SpannableStringBuilder(name).apply {
+        setSpan(RelativeSizeSpan(0.75f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(ForegroundColorSpan(ContextCompat.getColor(this@RemoteActivity, R.color.on_surface_dim)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        append("\n").append(value)
+    }
+
     private fun pickSetting(s: Setting) {
         val labels = s.choices.map { CameraTexts.label(texts, it.label) }.toTypedArray()
         val current = s.choices.indexOfFirst { it.raw == s.current?.raw }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(s.key.text)
             .setSingleChoiceItems(labels, current) { dlg, which ->
                 Remote.set(s.key, s.choices[which])
@@ -358,16 +390,15 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
     }
 
     private fun showStatus(text: String) {
-        binding.status.text = text
-        binding.status.visibility = View.VISIBLE
+        binding.status.show(R.drawable.ic_remote, text)
     }
 
-    private fun toast(text: String, long: Boolean = false) =
-        Toast.makeText(this, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+    private fun toast(text: String, long: Boolean = false) = notice(binding.overlay, noticesAbove, text, long)
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setUpButtons() {
         binding.shutter.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             if (program.isLong && Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
                 !prefs.sp.getBoolean("asked_notifications", false)) {
@@ -394,21 +425,19 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
                 catch (t: Throwable) { startActivity(Intent(this, GalleryActivity::class.java)) }
             } else Remote.lastThumb?.let { showPicture(it) }
         }
-        binding.menu.setOnClickListener { showMenu(it) }
+        binding.menu.setOnClickListener { showOptions() }
         binding.back.setOnClickListener { goBack() }
         binding.flash.setOnClickListener {
             val s = Remote.driver?.settings?.get(SettingKey.FLASH) ?: return@setOnClickListener
             if (s.canChange) pickSetting(s)
             else toast(getString(R.string.flash_on_camera))
         }
-        binding.logBtn.setOnClickListener { startActivity(Intent(this, com.greenlight.usbcam.LogActivity::class.java)) }
         binding.histogram.setOnClickListener { setHistogramMode((histMode + 1) % 3) }
     }
 
     private fun setHistogramMode(mode: Int) {
         histMode = mode
         prefs.sp.edit { putInt("remote_histogram", mode) }
-        toast(getString(when (mode) { 0 -> R.string.histogram_hidden; 1 -> R.string.histogram_luma; else -> R.string.histogram_rgb }))
         val d = Remote.driver
         showHistogram(if (d != null && !d.canLiveView) Remote.lastPreview else (binding.liveView.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap)
     }
@@ -420,7 +449,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
 
     private fun showPicture(bmp: Bitmap) {
         val iv = ImageView(this).apply { setImageBitmap(bmp); adjustViewBounds = true }
-        AlertDialog.Builder(this).setTitle(Remote.lastName ?: getString(R.string.last_shot)).setView(iv)
+        MaterialAlertDialogBuilder(this).setTitle(Remote.lastName ?: getString(R.string.last_shot)).setView(iv)
             .setPositiveButton(android.R.string.ok, null).show()
     }
 
@@ -428,40 +457,37 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
         Remote.transferMode = Transfer.parse(prefs.sp.getString("remote_transfer", null), prefs.sp.getBoolean("remote_copy_jpegs", false))
     }
 
-    private fun focusFailText(mode: Int) = getString(R.string.focus_fail, getString(when (mode) {
-        2 -> R.string.focus_fail_shoot
-        1 -> R.string.focus_fail_skip
-        else -> R.string.focus_fail_stop
-    }))
+    private fun shown(@StringRes text: Int) = getString(text).replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
-    private fun showMenu(anchor: View) {
-        val pm = PopupMenu(this, anchor)
-        pm.menu.add(0, 1, 0, getString(R.string.transfer_menu, getString(Transfer.label(Remote.transferMode))))
-        pm.menu.add(0, 5, 0, when (histMode) { 0 -> R.string.histogram_show; 1 -> R.string.histogram_show_rgb; else -> R.string.histogram_hide })
-        pm.menu.add(0, 6, 0, focusFailText(Remote.focusFailMode))
-        pm.menu.add(0, 2, 0, R.string.menu_gallery)
-        pm.menu.add(0, 3, 0, R.string.about_camera)
-        pm.menu.add(0, 4, 0, R.string.menu_video_screen)
-        pm.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> {
-                    Remote.transferMode = Transfer.next(Remote.transferMode)
-                    prefs.sp.edit { putString("remote_transfer", Transfer.key(Remote.transferMode)) }
-                    toast(getString(R.string.transfer_changed, getString(Transfer.label(Remote.transferMode))))
-                }
-                2 -> startActivity(Intent(this, GalleryActivity::class.java))
-                5 -> setHistogramMode((histMode + 1) % 3)
-                6 -> {
-                    Remote.focusFailMode = when (Remote.focusFailMode) { 2 -> 1; 1 -> 0; else -> 2 }
-                    prefs.sp.edit { putInt("remote_focus_fail", Remote.focusFailMode) }
-                    toast(focusFailText(Remote.focusFailMode))
-                }
-                3 -> aboutCamera()
-                4 -> goBack()
+    private fun showOptions() = OptionsSheet(this, getString(R.string.remote_options)).apply {
+        row(R.drawable.ic_transfer, getString(R.string.transfer), shown(Transfer.label(Remote.transferMode))) {
+            choose(R.string.transfer, TRANSFERS.map(Transfer::label), TRANSFERS.indexOf(Remote.transferMode)) {
+                Remote.transferMode = TRANSFERS[it]
+                prefs.sp.edit { putString("remote_transfer", Transfer.key(Remote.transferMode)) }
             }
-            true
         }
-        pm.show()
+        row(R.drawable.ic_focus, getString(R.string.focus_fail_title), shown(FOCUS_FAILS[Remote.focusFailMode] ?: R.string.focus_fail_stop)) {
+            choose(R.string.focus_fail_title, FOCUS_FAILS.values.toList(), FOCUS_FAILS.keys.indexOf(Remote.focusFailMode)) {
+                Remote.focusFailMode = FOCUS_FAILS.keys.elementAt(it)
+                prefs.sp.edit { putInt("remote_focus_fail", Remote.focusFailMode) }
+            }
+        }
+        row(R.drawable.ic_histogram, getString(R.string.histogram), shown(HISTOGRAMS[histMode.coerceIn(HISTOGRAMS.indices)])) {
+            choose(R.string.histogram, HISTOGRAMS, histMode, ::setHistogramMode)
+        }
+        row(R.drawable.ic_photos, getString(R.string.menu_gallery)) { startActivity(Intent(this@RemoteActivity, GalleryActivity::class.java)) }
+        row(R.drawable.ic_info, getString(R.string.about_camera)) { aboutCamera() }
+        row(R.drawable.ic_video, getString(R.string.menu_video_screen)) { goBack() }
+        row(R.drawable.ic_log, getString(R.string.log)) { startActivity(Intent(this@RemoteActivity, LogActivity::class.java)) }
+        row(R.drawable.ic_settings, getString(R.string.settings)) { startActivity(Intent(this@RemoteActivity, SettingsActivity::class.java)) }
+    }.show()
+
+    private fun choose(@StringRes title: Int, items: List<Int>, current: Int, onPick: (Int) -> Unit) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(items.map(::shown).toTypedArray(), current) { d, which -> d.dismiss(); onPick(which) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun aboutCamera() {
@@ -477,7 +503,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             appendLine(getString(R.string.about_thumbnails, yes(d.info.supports(Ptp.OC_GetThumb))))
             appendLine(getString(R.string.about_shots, Remote.shotsThisSession))
         }
-        AlertDialog.Builder(this).setTitle(R.string.about_camera).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
+        MaterialAlertDialogBuilder(this).setTitle(R.string.about_camera).setMessage(text).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun yes(b: Boolean) = getString(if (b) R.string.yes else R.string.no)
@@ -532,7 +558,7 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
             presets.addPreset(name) { fill(p) }
         }
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.program)
             .setView(v)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -556,6 +582,9 @@ class RemoteActivity : AppCompatActivity(), Remote.Listener {
     private fun num(d: Double) = if (d == Math.floor(d)) d.toLong().toString() else d.toString()
 
     companion object {
+        private val TRANSFERS = listOf(Transfer.ALL, Transfer.JPEG, Transfer.OFF)
+        private val FOCUS_FAILS = linkedMapOf(2 to R.string.focus_fail_shoot, 1 to R.string.focus_fail_skip, 0 to R.string.focus_fail_stop)
+        private val HISTOGRAMS = listOf(R.string.label_off, R.string.brightness, R.string.histogram_colours)
         private const val ACTION_USB_PERMISSION = "com.greenlight.usbcam.USB_PERMISSION"
     }
 }

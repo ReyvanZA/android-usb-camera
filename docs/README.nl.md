@@ -86,7 +86,7 @@ Installeer voor een update het nieuwe bestand over de oude versie heen. Je inste
 Reageert de camera niet? Zet hem uit, wacht 5 seconden, zet hem weer aan en sluit hem opnieuw aan.
 
 ## Werkt er iets niet?
-Tik rechtsboven op het documentpictogram om het **Logboek** te openen, tik op **Vernieuwen** en daarna op **Delen** of **Kopiëren**. Voeg het toe aan een [nieuw issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) en vermeld wat je deed en wat je verwachtte. Het logboek is in het Engels en bevat geen foto's, accounts of serienummers. Je hebt geen computer nodig.
+Open de **Instellingen** (het tandwiel rechtsboven) en tik bijna onderaan op **Logboek tonen**. Tik op **Vernieuwen** en daarna op **Delen** of **Kopiëren**. Voeg het toe aan een [nieuw issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) en vermeld wat je deed en wat je verwachtte. Het logboek is in het Engels en bevat geen foto's, accounts of serienummers. Je hebt geen computer nodig.
 
 ## Meer
 - [Gebruikershandleiding](GUIDE.md) (Engels): uitleg van alle knoppen en instellingen

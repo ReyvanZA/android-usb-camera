@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -15,131 +16,114 @@
     <FrameLayout
         android:id="@+id/overlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@drawable/scrim_port"
+        android:clipChildren="false">
 
-        <TextView
+        <com.greenlight.usbcam.StatusView
             android:id="@+id/status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="24dp"
-            android:text="@string/no_ptp_camera"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
+            android:layout_gravity="center" />
+
+        <ImageButton
+            android:id="@+id/back"
+            style="@style/IconButton"
+            android:layout_gravity="top|start"
+            android:layout_margin="4dp"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back"
+            android:tooltipText="@string/back" />
 
         <LinearLayout
+            android:id="@+id/infoColumn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="12dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="12dp"
             android:orientation="vertical">
-            <ImageButton
-                android:id="@+id/back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="-12dp"
-                android:layout_marginTop="-8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/back"
-                android:src="@drawable/ic_back" />
             <TextView
                 android:id="@+id/info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#88000000"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                style="@style/Pill" />
             <TextView
                 android:id="@+id/progress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                style="@style/Pill.Record"
                 android:layout_marginTop="6dp"
-                android:background="#CCE53935"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:visibility="gone" />
+            <com.greenlight.usbcam.remote.HistogramView
+                android:id="@+id/histogram"
+                android:layout_width="150dp"
+                android:layout_height="72dp"
+                android:layout_marginTop="6dp"
+                android:contentDescription="@string/histogram"
                 android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/topBar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
-            android:layout_margin="4dp"
-            android:gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="4dp"
             android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/liveToggle"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:text="@string/live_view_on"
-                android:textColor="#FFFFFF" />
             <ImageButton
-                android:id="@+id/logBtn"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/log"
-                android:src="@drawable/ic_log" />
+                android:id="@+id/liveToggle"
+                style="@style/IconButton"
+                android:contentDescription="@string/live_view_on"
+                android:src="@drawable/ic_visibility"
+                android:visibility="gone" />
             <ImageButton
                 android:id="@+id/flash"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/IconButton"
                 android:contentDescription="@string/flash"
                 android:src="@drawable/ic_flash"
+                android:tooltipText="@string/flash"
                 android:visibility="gone" />
             <ImageButton
                 android:id="@+id/menu"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/settings"
-                android:src="@drawable/ic_settings" />
-        </LinearLayout>
-
-        <com.greenlight.usbcam.remote.HistogramView
-            android:id="@+id/histogram"
-            android:layout_width="150dp"
-            android:layout_height="72dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="54dp"
-            android:layout_marginEnd="8dp"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/sideBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="6dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-            <Button android:id="@+id/focusFar3" style="@style/RemoteSmallButton" android:text="∞ »»" />
-            <Button android:id="@+id/focusFar1" style="@style/RemoteSmallButton" android:text="∞ ›" />
-            <Button android:id="@+id/af" style="@style/RemoteSmallButton" android:text="@string/af" android:textStyle="bold" />
-            <Button android:id="@+id/focusNear1" style="@style/RemoteSmallButton" android:text="@string/focus_near_small" />
-            <Button android:id="@+id/focusNear3" style="@style/RemoteSmallButton" android:text="@string/focus_near_large" />
-            <Button android:id="@+id/movie" style="@style/RemoteSmallButton" android:layout_marginTop="14dp" android:text="@string/rec" android:textColor="#FF5252" />
+                style="@style/IconButton"
+                android:contentDescription="@string/remote_options"
+                android:src="@drawable/ic_more"
+                android:tooltipText="@string/remote_options" />
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="@dimen/capture_bar"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/focusRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp"
+                android:visibility="gone">
+                <Button android:id="@+id/focusNear3" style="@style/FocusButton" android:contentDescription="@string/focus_near_large" android:text="@string/focus_near_large_sign" android:tooltipText="@string/focus_near_large" app:icon="@drawable/ic_macro" />
+                <Button android:id="@+id/focusNear1" style="@style/FocusButton" android:contentDescription="@string/focus_near_small" android:text="@string/focus_near_small_sign" />
+                <Button android:id="@+id/af" style="@style/FocusButton" android:text="@string/af" android:textStyle="bold" />
+                <Button android:id="@+id/focusFar1" style="@style/FocusButton" android:contentDescription="@string/focus_far_small" android:text="@string/focus_far_small_sign" />
+                <Button android:id="@+id/focusFar3" style="@style/FocusButton" android:contentDescription="@string/focus_far_large" android:text="@string/focus_far_large_sign" android:tooltipText="@string/focus_far_large" app:icon="@drawable/ic_mountain" app:iconGravity="textEnd" />
+                <Button android:id="@+id/movie" style="@style/FocusButton" android:layout_marginStart="12dp" android:contentDescription="@string/movie_recording" android:text="@string/rec" android:tooltipText="@string/movie_recording" android:textColor="#FF7A75" />
+            </LinearLayout>
 
             <HorizontalScrollView
                 android:id="@+id/settingsScroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fadingEdgeLength="24dp"
                 android:fillViewport="true"
+                android:requiresFadingEdge="horizontal"
                 android:scrollbars="none">
                 <LinearLayout
                     android:id="@+id/settingsRow"
@@ -149,71 +133,69 @@
                     android:orientation="horizontal"
                     android:paddingHorizontal="6dp" />
             </HorizontalScrollView>
+        </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <FrameLayout
-                    android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/captureBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/capture_bar"
+            android:layout_gravity="bottom|center_horizontal"
+            android:clipChildren="false"
+            android:orientation="horizontal"
+            android:visibility="invisible">
+            <FrameLayout style="@style/CaptureSlot">
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/thumb"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/gallery_bg"
+                    android:contentDescription="@string/last_shot"
+                    android:padding="1dp"
+                    android:scaleType="centerCrop"
+                    android:stateListAnimator="@animator/press"
+                    android:tooltipText="@string/last_shot"
+                    app:shapeAppearanceOverlay="@style/CircleShape"
+                    app:strokeColor="@color/on_picture"
+                    app:strokeWidth="2dp" />
+            </FrameLayout>
+            <FrameLayout style="@style/CaptureSlot">
+                <ImageButton
+                    android:id="@+id/shutter"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/shutter"
+                    android:contentDescription="@string/capture"
+                    android:stateListAnimator="@animator/press" />
+                <TextView
+                    android:id="@+id/shutterLabel"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1">
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/thumb"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
-                        android:layout_gravity="center"
-                        android:background="#33FFFFFF"
-                        android:contentDescription="@string/last_shot"
-                        android:padding="2dp"
-                        android:scaleType="centerCrop"
-                        app:shapeAppearanceOverlay="@style/CircleShape"
-                        app:strokeColor="#FFFFFF"
-                        app:strokeWidth="2dp"
-                        xmlns:app="http://schemas.android.com/apk/res-auto" />
-                </FrameLayout>
-                <FrameLayout
-                    android:layout_width="0dp"
+                    android:layout_gravity="center"
+                    android:elevation="4dp"
+                    android:textColor="#B3261E"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+            <FrameLayout style="@style/CaptureSlot">
+                <TextView
+                    android:id="@+id/program"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1">
-                    <ImageButton
-                        android:id="@+id/shutter"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/shutter"
-                        android:contentDescription="@string/capture"
-                        android:enabled="false" />
-                    <TextView
-                        android:id="@+id/shutterLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:textColor="#000000"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </FrameLayout>
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1">
-                    <TextView
-                        android:id="@+id/program"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:background="@drawable/chip_bg"
-                        android:gravity="center"
-                        android:maxWidth="150dp"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="8dp"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp" />
-                </FrameLayout>
-            </LinearLayout>
+                    android:layout_gravity="center"
+                    android:layout_marginHorizontal="4dp"
+                    android:background="@drawable/chip_bg"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:textColor="@color/on_picture"
+                    android:textSize="13sp"
+                    android:tooltipText="@string/program" />
+            </FrameLayout>
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

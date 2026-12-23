@@ -84,7 +84,7 @@ To update, install the new file over the old version. Your settings and photos a
 If the camera does not answer, switch it off, wait 5 seconds, switch it on and plug it in again.
 
 ## Something not working?
-Tap the document icon at the top right to open the **Log**, tap **Refresh**, then **Share** or **Copy**, and add it to a [new issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) with what you did and what you expected. The log is in English and holds no photos, accounts or serial numbers. No computer is needed.
+Open **Settings** (the gear at the top right) and tap **Show the log** near the bottom. Tap **Refresh**, then **Share** or **Copy**, and add it to a [new issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) with what you did and what you expected. The log is in English and holds no photos, accounts or serial numbers. No computer is needed.
 
 ## More
 - [User guide](docs/GUIDE.md): every button and setting explained

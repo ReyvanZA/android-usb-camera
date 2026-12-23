@@ -9,37 +9,31 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="8dp">
 
-        <com.google.android.material.chip.ChipGroup android:id="@+id/presets" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.chip.ChipGroup xmlns:app="http://schemas.android.com/apk/res-auto" app:chipSpacingVertical="0dp" android:id="@+id/presets" android:layout_width="match_parent" android:layout_height="wrap_content" />
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_delay" />
-        <EditText android:id="@+id/delay" style="@style/ProgramField" android:inputType="number" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_delay" />
+        <EditText android:id="@+id/delay" style="@style/Field" android:inputType="number" />
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_frames" />
-        <EditText android:id="@+id/frames" style="@style/ProgramField" android:inputType="number" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_frames" />
+        <EditText android:id="@+id/frames" style="@style/Field" android:inputType="number" />
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_interval" />
-        <EditText android:id="@+id/interval" style="@style/ProgramField" android:inputType="numberDecimal" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_interval" />
+        <EditText android:id="@+id/interval" style="@style/Field" android:inputType="numberDecimal" />
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_bulb" />
-        <EditText android:id="@+id/bulb" style="@style/ProgramField" android:inputType="numberDecimal" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_bulb" />
+        <EditText android:id="@+id/bulb" style="@style/Field" android:inputType="numberDecimal" />
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_bracket" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_bracket" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <Spinner android:id="@+id/bracket" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
-            <Spinner android:id="@+id/bracketStep" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/bracket" style="@style/FieldPicker" android:layout_width="0dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/bracketStep" style="@style/FieldPicker" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" />
         </LinearLayout>
 
-        <TextView style="@style/ProgramLabel" android:text="@string/program_stack" />
+        <TextView style="@style/FieldLabel" android:text="@string/program_stack" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <Spinner android:id="@+id/focusSteps" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
-            <Spinner android:id="@+id/focusSize" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/focusSteps" style="@style/FieldPicker" android:layout_width="0dp" android:layout_weight="1" />
+            <Spinner android:id="@+id/focusSize" style="@style/FieldPicker" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" />
         </LinearLayout>
-        <TextView
-            android:id="@+id/focusNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:alpha="0.7"
-            android:text="@string/program_stack_note"
-            android:textSize="12sp" />
+        <TextView android:id="@+id/focusNote" style="@style/FieldNote" android:text="@string/program_stack_note" />
     </LinearLayout>
 </ScrollView>

@@ -14,11 +14,10 @@ import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Spinner
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.greenlight.usbcam.databinding.ActivityMainBinding
 import com.greenlight.usbcam.remote.Program
 import java.io.ByteArrayOutputStream
@@ -42,6 +41,7 @@ class CaptureTools(
         fun startVideo()
         fun stopVideo()
         fun smallWindow()
+        fun say(text: String)
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -283,7 +283,7 @@ class CaptureTools(
             refresh()
         }
         val url = server?.url ?: return
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.stream_title)
             .setMessage(activity.getString(R.string.stream_note, url))
             .setPositiveButton(android.R.string.ok, null)
@@ -327,26 +327,29 @@ class CaptureTools(
         catch (t: Throwable) { Log.w(TAG, "no cast settings", t); toast(activity.getString(R.string.cast_unavailable)) }
     }
 
-    fun openSheet() = ToolsSheet(activity).apply {
+    fun openSheet() = OptionsSheet(activity, activity.getString(R.string.tools)).apply {
         fun text(id: Int) = activity.getString(id)
-        row(text(R.string.timer_title), prefs.series.summary(activity.texts), ::editTimer)
-        row(text(R.string.motion_title), text(if (motion != null) R.string.label_on else R.string.label_off)) { if (motion != null) stopMotion() else editMotion() }
-        row(text(R.string.stream_title), text(if (server != null) R.string.label_on else R.string.label_off), ::openStream)
-        row(text(R.string.cast_title), null, ::castScreen)
-        row(text(R.string.pip_title), null) { camera.smallWindow() }
-        row(text(R.string.grid), text(GRIDS[prefs.grid.coerceIn(GRIDS.indices)])) {
+        heading(text(R.string.section_capture))
+        row(R.drawable.ic_tools, text(R.string.timer_title), prefs.series.summary(activity.texts), ::editTimer)
+        row(R.drawable.ic_motion, text(R.string.motion_title), text(if (motion != null) R.string.label_on else R.string.label_off)) { if (motion != null) stopMotion() else editMotion() }
+        heading(text(R.string.section_aids))
+        row(R.drawable.ic_grid, text(R.string.grid), text(GRIDS[prefs.grid.coerceIn(GRIDS.indices)])) {
             choose(R.string.grid, GRIDS.map(::text), prefs.grid) { prefs.grid = it; binding.assist.grid = it }
         }
-        row(text(R.string.peaking), text(STRENGTHS[prefs.peaking.coerceIn(STRENGTHS.indices)])) {
+        row(R.drawable.ic_focus, text(R.string.peaking), text(STRENGTHS[prefs.peaking.coerceIn(STRENGTHS.indices)])) {
             choose(R.string.peaking, STRENGTHS.map(::text), prefs.peaking) { prefs.peaking = it; marksChanged() }
         }
         val zebras = ZEBRAS.map { if (it == 0) text(R.string.label_off) else activity.getString(R.string.zebra_from, it) }
         val zebra = ZEBRAS.indexOf(prefs.zebra).coerceAtLeast(0)
-        row(text(R.string.zebra), zebras[zebra]) { choose(R.string.zebra, zebras, zebra) { prefs.zebra = ZEBRAS[it]; marksChanged() } }
-        if (level.available) {
-            switch(text(R.string.level), prefs.level) { on -> prefs.level = on; if (on) level.start() else level.stop() }
-            note(text(R.string.level_summary))
+        row(R.drawable.ic_zebra, text(R.string.zebra), zebras[zebra]) { choose(R.string.zebra, zebras, zebra) { prefs.zebra = ZEBRAS[it]; marksChanged() } }
+        if (level.available) switch(R.drawable.ic_level, text(R.string.level), prefs.level, text(R.string.level_summary)) { on ->
+            prefs.level = on
+            if (on) level.start() else level.stop()
         }
+        heading(text(R.string.section_share))
+        row(R.drawable.ic_wifi, text(R.string.stream_title), text(if (server != null) R.string.label_on else R.string.label_off), ::openStream)
+        row(R.drawable.ic_cast, text(R.string.cast_title), null, ::castScreen)
+        row(R.drawable.ic_pip, text(R.string.pip_title), null) { camera.smallWindow() }
     }.show()
 
     private fun marksChanged() {
@@ -355,7 +358,7 @@ class CaptureTools(
     }
 
     private fun choose(title: Int, items: List<String>, current: Int, onPick: (Int) -> Unit) {
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setSingleChoiceItems(items.toTypedArray(), current) { d, which -> d.dismiss(); onPick(which) }
             .setNegativeButton(android.R.string.cancel, null)
@@ -379,7 +382,7 @@ class CaptureTools(
             R.string.preset_timer to Program(delayS = 10),
             R.string.preset_timelapse to Program(frames = 300, intervalS = 5.0),
         ).forEach { (name, p) -> presets.addPreset(name) { fill(p) } }
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.timer_title)
             .setView(v)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -404,7 +407,7 @@ class CaptureTools(
         val action = spinner(R.id.motionAction, listOf(R.string.motion_photo, R.string.motion_video), if (prefs.motionVideo) 1 else 0)
         val sensitivity = spinner(R.id.motionSensitivity, STRENGTHS.drop(1), prefs.motionSensitivity)
         val gap = v.findViewById<EditText>(R.id.motionGap).apply { setText(prefs.motionGapS.toString()) }
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.motion_title)
             .setView(v)
             .setPositiveButton(R.string.motion_start) { _, _ ->
@@ -417,7 +420,7 @@ class CaptureTools(
             .show()
     }
 
-    private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    private fun toast(text: String) = camera.say(text)
 
     companion object {
         private const val TICK_MS = 40L

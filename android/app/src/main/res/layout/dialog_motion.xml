@@ -8,18 +8,12 @@
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
         android:paddingTop="8dp">
-        <TextView style="@style/ProgramLabel" android:text="@string/motion_action" />
-        <Spinner android:id="@+id/motionAction" android:layout_width="match_parent" android:layout_height="48dp" />
-        <TextView style="@style/ProgramLabel" android:text="@string/motion_sensitivity" />
-        <Spinner android:id="@+id/motionSensitivity" android:layout_width="match_parent" android:layout_height="48dp" />
-        <TextView style="@style/ProgramLabel" android:text="@string/motion_gap" />
-        <EditText android:id="@+id/motionGap" style="@style/ProgramField" android:inputType="number" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:alpha="0.7"
-            android:text="@string/motion_note"
-            android:textSize="12sp" />
+        <TextView style="@style/FieldLabel" android:text="@string/motion_action" />
+        <Spinner android:id="@+id/motionAction" style="@style/FieldPicker" />
+        <TextView style="@style/FieldLabel" android:text="@string/motion_sensitivity" />
+        <Spinner android:id="@+id/motionSensitivity" style="@style/FieldPicker" />
+        <TextView style="@style/FieldLabel" android:text="@string/motion_gap" />
+        <EditText android:id="@+id/motionGap" style="@style/Field" android:inputType="number" />
+        <TextView style="@style/FieldNote" android:text="@string/motion_note" />
     </LinearLayout>
 </ScrollView>

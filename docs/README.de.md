@@ -86,7 +86,7 @@ Zum Aktualisieren installierst du einfach die neue Datei. Sie ersetzt die alte V
 Wenn die Kamera nicht antwortet, schalte sie aus, warte 5 Sekunden, schalte sie wieder ein und schließe sie erneut an.
 
 ## Etwas funktioniert nicht?
-Tippe oben rechts auf das Dokumentsymbol, um das **Protokoll** zu öffnen, dann auf **Neu laden** und auf **Teilen** oder **Kopieren**. Füge es einem [neuen Issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) hinzu und beschreibe, was du getan und was du erwartet hast. Das Protokoll ist auf Englisch und enthält keine Fotos, Konten oder Seriennummern. Ein Computer ist nicht nötig.
+Öffne die **Einstellungen** (das Zahnrad oben rechts) und tippe weit unten auf **Protokoll anzeigen**. Tippe dann auf **Neu laden** und auf **Teilen** oder **Kopieren**. Füge es einem [neuen Issue](https://github.com/ReyvanZA/android-usb-camera/issues/new) hinzu und beschreibe, was du getan und was du erwartet hast. Das Protokoll ist auf Englisch und enthält keine Fotos, Konten oder Seriennummern. Ein Computer ist nicht nötig.
 
 ## Mehr
 - [Benutzerhandbuch](GUIDE.md) (Englisch): alle Tasten und Einstellungen erklärt

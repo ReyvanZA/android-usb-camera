@@ -153,6 +153,11 @@
             app:selectable="false"
             app:iconSpaceReserved="false" />
         <Preference
+            app:key="log"
+            app:title="@string/log"
+            app:summary="@string/log_summary"
+            app:iconSpaceReserved="false" />
+        <Preference
             app:key="credits"
             app:title="@string/credits_title"
             app:summary="@string/credits_text"

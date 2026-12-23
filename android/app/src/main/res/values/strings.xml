@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name" translatable="false">USB Cam</string>
     <string name="af" translatable="false">AF</string>
-    <string name="rec" translatable="false">● REC</string>
-    <string name="rec_stop" translatable="false">■ STOP</string>
+    <string name="rec" translatable="false">●</string>
+    <string name="rec_stop" translatable="false">■</string>
     <string name="stop_label" translatable="false">STOP</string>
     <string name="bulb_short" translatable="false">B</string>
     <string name="credits_url" translatable="false">https://github.com/ReyvanZA/android-usb-camera</string>
@@ -21,6 +21,7 @@
     <string name="license_title">License</string>
     <string name="license_text">Copyright (C) 2026 ReyvanZA. Free software under the GNU GPL v3.0 or later, with an attribution term. No warranty. Tap to read the license.</string>
     <string name="remote_title">Camera remote</string>
+    <string name="no_ptp_title">Connect a stills camera</string>
     <string name="no_ptp_camera">Plug in a camera (Canon, Nikon, Sony, Fujifilm…) with its USB mode set to PTP / PC Remote</string>
     <string name="live_view">Live view from the camera</string>
     <string name="live_view_on">Live view</string>
@@ -39,11 +40,11 @@
     <string name="action_copy">Copy</string>
     <string name="action_clear">Clear</string>
     <string name="action_reset">Reset</string>
-    <string name="action_done">"Done  ✓"</string>
+    <string name="action_done">Done</string>
     <string name="action_stop">Stop</string>
-    <string name="all_adjustments">"‹  All adjustments"</string>
-    <string name="focus_near_small">‹ near</string>
-    <string name="focus_near_large">«« near</string>
+    <string name="all_adjustments">All adjustments</string>
+    <string name="focus_near_small">Focus closer, small step</string>
+    <string name="focus_near_large">Focus closer, large step</string>
     <string name="gallery_empty">No photos or videos yet</string>
     <string name="gallery_no_app_open">No app found to open this</string>
     <string name="gallery_no_app_share">No app found to share this</string>
@@ -114,12 +115,11 @@
     <string name="adjust_saved">Saved for this camera, and restored next time it\'s used.</string>
     <string name="adjust_none">This camera doesn\'t offer any adjustable controls.</string>
     <string name="adjust_reset_all">Reset all to camera defaults</string>
-    <string name="adjust_row">"%1$s   %2$d%%   ›"</string>
-    <string name="adjust_live">"%1$s: %2$d%%   ·   drag left or right anywhere"</string>
+    <string name="adjust_live">"%1$s  ·  drag left or right anywhere"</string>
     <string name="no_usb_host">This phone doesn\'t support USB devices (USB host / OTG), so it can\'t use a USB camera.</string>
     <string name="stills_camera">A stills camera</string>
-    <string name="stills_connected">%1$s is connected.\n\nTap here to open the camera remote.</string>
-    <string name="camera_permission">Camera permission is needed to use a USB camera.\n\nTap here to open the app\'s settings and allow it.</string>
+    <string name="stills_connected">%1$s is connected.</string>
+    <string name="camera_permission">Camera permission is needed to use a USB camera.</string>
     <string name="storage_refused">Storage permission was refused, so photos and videos can\'t be saved.</string>
     <string name="microphone_refused">Microphone not allowed, so this video will have no sound.</string>
     <string name="waiting_permission">Camera found. Waiting for USB permission…</string>
@@ -204,18 +204,9 @@
     <string name="auto_suffix">%1$s (Auto)</string>
     <string name="set_on_camera">%1$s is set on the camera (its mode or dial doesn\'t let the phone change it)</string>
     <string name="flash_on_camera">Flash is set on the camera (its mode or the flash itself doesn\'t let the phone change it)</string>
-    <string name="histogram_hidden">Histogram hidden</string>
-    <string name="histogram_luma">Histogram: brightness</string>
-    <string name="histogram_rgb">Histogram: red, green, blue</string>
-    <string name="histogram_show">Show histogram</string>
-    <string name="histogram_show_rgb">Histogram: show red, green, blue</string>
-    <string name="histogram_hide">Hide histogram</string>
-    <string name="focus_fail">If focus fails: %1$s</string>
     <string name="focus_fail_shoot">shoot anyway (manual focus)</string>
     <string name="focus_fail_skip">skip the frame</string>
     <string name="focus_fail_stop">stop</string>
-    <string name="transfer_menu">Transfer photos to phone: %1$s</string>
-    <string name="transfer_changed">Transfer to phone: %1$s</string>
     <string name="transfer_all">JPEG and RAW</string>
     <string name="transfer_jpeg">JPEG only</string>
     <string name="transfer_off">off (photos stay on the camera\'s card)</string>
@@ -343,7 +334,6 @@
     <string name="label_panorama">Pano</string>
     <string name="label_flash_mode">Flash mode</string>
     <string name="tools">Capture tools</string>
-    <string name="tools_row" translatable="false">"%1$s:  %2$s   ›"</string>
     <string name="timer_title">Timer and time-lapse</string>
     <string name="timer_note">Press the shutter button to start, and again to stop. Keep the app on screen or in its small window: the camera is released when you leave the app or the screen goes off.</string>
     <string name="motion_title">Motion capture</string>
@@ -386,6 +376,28 @@
     <string name="location_refused">Location not allowed, so it won\'t be saved in photos and videos.</string>
     <string name="edit_memory">Not enough memory for sharpening or the date, so the photo was saved without them.</string>
     <string name="video_untagged">Video saved, but its rotation or location couldn\'t be added.</string>
+    <string name="no_camera_hint">Connect it with a USB-C or OTG adapter. The picture appears here by itself.</string>
+    <string name="open_remote">Open camera remote</string>
+    <string name="open_app_settings">Open app settings</string>
+    <string name="zoom">Zoom</string>
+    <string name="section_capture">Taking pictures</string>
+    <string name="section_share">Showing the picture elsewhere</string>
+    <string name="section_aids">Picture aids</string>
+    <string name="section_exposure">Automatic</string>
+    <string name="section_picture">Fine-tune</string>
+    <string name="histogram">Histogram</string>
+    <string name="histogram_colours">Red, green, blue</string>
+    <string name="focus_fail_title">If focus fails</string>
+    <string name="remote_options">Remote options</string>
+    <string name="log_summary">What happened with the camera. Useful to send along when something goes wrong.</string>
+    <string name="gallery_empty_hint">Everything you take with USB Cam appears here.</string>
+    <string name="focus_far_small">Focus farther, small step</string>
+    <string name="focus_far_large">Focus farther, large step</string>
+    <string name="zoom_one" translatable="false">1.0×</string>
+    <string name="focus_near_large_sign" translatable="false">««</string>
+    <string name="focus_near_small_sign" translatable="false">‹</string>
+    <string name="focus_far_small_sign" translatable="false">›</string>
+    <string name="focus_far_large_sign" translatable="false">»»</string>
     <plurals name="photo_count">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

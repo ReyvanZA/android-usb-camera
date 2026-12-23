@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.util.Log
 import android.util.LruCache
 import android.view.LayoutInflater
@@ -13,21 +14,23 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executors
 
 class GalleryActivity : AppCompatActivity() {
     private val io = Executors.newFixedThreadPool(3)
-    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
-    private var items: List<Gallery.Item> = emptyList()
+    private var cells: List<Any> = emptyList()
     private lateinit var grid: RecyclerView
-    private lateinit var empty: TextView
+    private lateinit var empty: StatusView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +39,11 @@ class GalleryActivity : AppCompatActivity() {
         grid = findViewById(R.id.grid)
         empty = findViewById(R.id.empty)
         val span = maxOf(3, (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 120).toInt())
-        grid.layoutManager = GridLayoutManager(this, span)
+        grid.layoutManager = GridLayoutManager(this, span).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) = if (cells[position] is Gallery.Item) 1 else span
+            }
+        }
         grid.adapter = adapter
     }
 
@@ -56,13 +63,26 @@ class GalleryActivity : AppCompatActivity() {
         if (io.isShutdown) return
         io.execute {
             val list = Gallery.all(this)
+            val days = Gallery.byDay(list, ZoneId.systemDefault()).flatMap { (day, items) -> listOf(dayName(day, items.first().dateAdded * 1000)) + items }
+            val videos = list.count { it.isVideo }
+            val photos = list.size - videos
             runOnUiThread {
-                items = list
-                adapter.notifyDataSetChanged()
-                empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                supportActionBar?.subtitle = texts.count(R.plurals.photo_count, list.count { !it.isVideo }) + " · " + texts.count(R.plurals.video_count, list.count { it.isVideo })
+                if (isDestroyed) return@runOnUiThread
+                if (days != cells) { cells = days; adapter.notifyDataSetChanged() }
+                if (list.isEmpty()) empty.show(R.drawable.ic_photos, getString(R.string.gallery_empty) + "\n\n" + getString(R.string.gallery_empty_hint))
+                else empty.visibility = View.GONE
+                supportActionBar?.subtitle = listOfNotNull(
+                    texts.count(R.plurals.photo_count, photos).takeIf { photos > 0 },
+                    texts.count(R.plurals.video_count, videos).takeIf { videos > 0 },
+                ).joinToString(" · ").ifEmpty { null }
             }
         }
+    }
+
+    private fun dayName(day: LocalDate, time: Long): String {
+        val name = if (day >= LocalDate.now().minusDays(1)) DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
+            else DateUtils.formatDateTime(this, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY)
+        return name.replaceFirstChar { it.titlecase(Locale.getDefault()) }
     }
 
     private fun open(item: Gallery.Item) {
@@ -83,7 +103,7 @@ class GalleryActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(item: Gallery.Item) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setMessage(if (item.isVideo) R.string.gallery_delete_video else R.string.gallery_delete_photo)
             .setPositiveButton(R.string.action_delete) { _, _ ->
                 try {
@@ -108,14 +128,24 @@ class GalleryActivity : AppCompatActivity() {
         load()
     }
 
-    private val adapter = object : RecyclerView.Adapter<Holder>() {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_gallery, parent, false))
+    private val adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemViewType(position: Int) = if (cells[position] is Gallery.Item) PICTURE else DAY
 
-        override fun getItemCount() = items.size
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return if (viewType == DAY) DayHolder(inflater.inflate(R.layout.item_gallery_day, parent, false) as TextView)
+            else Holder(inflater.inflate(R.layout.item_gallery, parent, false))
+        }
 
-        override fun onBindViewHolder(h: Holder, position: Int) {
-            val item = items[position]
+        override fun getItemCount() = cells.size
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val cell = cells[position]
+            if (holder is DayHolder) holder.title.text = cell as String
+            else if (holder is Holder) bind(holder, cell as Gallery.Item)
+        }
+
+        private fun bind(h: Holder, item: Gallery.Item) {
             val key = item.uri.toString()
             h.itemView.tag = key
             h.badge.visibility = if (item.isVideo) View.VISIBLE else View.GONE
@@ -123,9 +153,11 @@ class GalleryActivity : AppCompatActivity() {
                 val s = item.durationMs / 1000
                 h.badge.text = String.format(Locale.US, "▶ %d:%02d", s / 60, s % 60)
             }
+            h.itemView.contentDescription = listOfNotNull(h.badge.text.takeIf { item.isVideo },
+                DateUtils.formatDateTime(this@GalleryActivity, item.dateAdded * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)).joinToString(", ")
             h.itemView.setOnClickListener { open(item) }
             h.itemView.setOnLongClickListener {
-                AlertDialog.Builder(this@GalleryActivity)
+                MaterialAlertDialogBuilder(this@GalleryActivity)
                     .setItems(arrayOf(getString(R.string.action_open), getString(R.string.action_share), getString(R.string.action_delete))) { _, which ->
                         when (which) { 0 -> open(item); 1 -> share(item); 2 -> confirmDelete(item) }
                     }.show()
@@ -143,8 +175,15 @@ class GalleryActivity : AppCompatActivity() {
         }
     }
 
+    class DayHolder(val title: TextView) : RecyclerView.ViewHolder(title)
+
     class Holder(v: View) : RecyclerView.ViewHolder(v) {
         val thumb: ImageView = v.findViewById(R.id.thumb)
         val badge: TextView = v.findViewById(R.id.badge)
+    }
+
+    private companion object {
+        const val DAY = 0
+        const val PICTURE = 1
     }
 }

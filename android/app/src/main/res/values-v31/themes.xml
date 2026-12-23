@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.UsbCam.Start" parent="Theme.UsbCam">
+        <item name="android:windowSplashScreenBackground">@color/surface</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_bottom</item>
+    </style>
+</resources>
