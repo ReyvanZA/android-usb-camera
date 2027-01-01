@@ -2,9 +2,9 @@
 
 <p align="center"><img src="docs/icon.svg" width="96" alt=""></p>
 
-<h1 align="center">USB Cam</h1>
+<h1 align="center">USB Cam: USB camera app for Android</h1>
 
-<p align="center">Use the camera on your phone's USB port: webcam viewer, recorder and camera remote in one Android app.</p>
+<p align="center">Connect a USB webcam, microscope, endoscope or HDMI capture card to your Android phone to view it, take photos and record video, or control a stills camera over USB. Free, open source, no root needed.</p>
 
 <p align="center">
 <a href="https://github.com/ReyvanZA/android-usb-camera/releases/latest"><img src="https://img.shields.io/github/v/release/ReyvanZA/android-usb-camera?color=1B5E20" alt="Download the newest version"></a>
@@ -27,7 +27,7 @@
 ## What it does
 
 ### USB video cameras
-Webcams, capture cards, microscopes, endoscopes and other UVC devices.
+Webcams, HDMI capture cards, USB microscopes, endoscopes (inspection cameras) and other UVC devices, connected through USB OTG.
 
 - Full-screen preview with zoom, pan, rotation and mirroring
 - Photos at the camera's full resolution; the app can take 3 or 5 shots and keep the sharpest
@@ -40,7 +40,7 @@ Webcams, capture cards, microscopes, endoscopes and other UVC devices.
 - Location and date in photos, if you switch it on
 
 ### Remote control for stills cameras
-Nikon, Canon, Sony, Fujifilm and other cameras that speak PTP over USB.
+Tethered control from the phone for Nikon, Canon, Sony, Fujifilm and other DSLR and mirrorless cameras that speak PTP over USB. Only a Nikon D70s has been tested so far.
 
 - Change shutter speed, aperture, ISO, exposure compensation and white balance from the phone
 - Self-timer, time-lapse, HDR bracketing, star trails, bulb and focus stacking
