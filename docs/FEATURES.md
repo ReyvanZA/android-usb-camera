@@ -32,7 +32,7 @@ USB host API (works without the phone maker's external-camera support).
 - Keep screen awake (default on), show/hide camera info.
 
 ## Capture tools (0.10.0, stopwatch icon)
-- Timer and time-lapse: presets Single, Self-timer 10 s and Time-lapse; delay, number of photos (0 = until stopped), interval start to start (ShotSeries). The shutter button starts and stops it. Three failed photos in a row end it. Runs only while the screen or the small window shows; the screen is kept on.
+- Timer and time-lapse: presets Single, Self-timer 10 s and Time-lapse; delay, number of photos (0 = until stopped), interval start to start (ShotSeries). The shutter button starts and stops it. Three failed photos in a row end it. Optionally saved as one 30 fps H.264 MP4 instead of photos (TimeLapseVideo); the video is written to the gallery when the series ends. Runs only while the screen or the small window shows; the screen is kept on.
 - Motion capture: photo, or video until nothing moved for N seconds (MotionDetector compares 160-pixel greyscale frames four times a second and subtracts the overall brightness change; MotionRule decides). It never stops a video started by hand.
 - Show on another device: MJPEG over HTTP (StreamServer), up to 1280 pixels wide and about 12 frames a second, no sound, port 8080 or a free one. Listens only on the Wi-Fi, hotspot, Ethernet or USB tethering address, never on mobile data or a VPN. The address contains a random 10-character key that changes each start; anything else gets 404. At most 8 connections. Stops with a message when that network address is gone. Not encrypted. No internet streaming (YouTube, Twitch).
 - Cast: opens Android's cast settings.

@@ -326,6 +326,7 @@
     <string name="label_flash_mode">闪光模式</string>
     <string name="tools">拍摄工具</string>
     <string name="timer_title">自拍定时与延时摄影</string>
+    <string name="timer_as_video">将延时摄影保存为视频（30 帧/秒）</string>
     <string name="timer_note">按快门键开始，再按一次停止。请让应用保持在屏幕上或小窗口中：离开应用或屏幕关闭时，摄像头会被释放。</string>
     <string name="motion_title">运动触发拍摄</string>
     <string name="motion_action">有物体移动时</string>

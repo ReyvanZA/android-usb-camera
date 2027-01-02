@@ -326,6 +326,7 @@
     <string name="label_flash_mode">Flitsstand</string>
     <string name="tools">Opnamehulpmiddelen</string>
     <string name="timer_title">Timer en intervalfoto\'s</string>
+    <string name="timer_as_video">Intervalfoto\'s opslaan als video (30 fps)</string>
     <string name="timer_note">Druk op de ontspanknop om te starten en nog eens om te stoppen. Houd de app op het scherm of in het kleine venster: de camera wordt vrijgegeven als je de app verlaat of het scherm uitgaat.</string>
     <string name="motion_title">Opname bij beweging</string>
     <string name="motion_action">Als er iets beweegt</string>

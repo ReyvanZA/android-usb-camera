@@ -326,6 +326,7 @@
     <string name="label_flash_mode">Mode flash</string>
     <string name="tools">Outils de prise de vue</string>
     <string name="timer_title">Retardateur et intervalles</string>
+    <string name="timer_as_video">Enregistrer les intervalles en vidéo (30 i/s)</string>
     <string name="timer_note">Appuyez sur le déclencheur pour démarrer, puis à nouveau pour arrêter. Gardez l\'application à l\'écran ou dans sa petite fenêtre : la caméra est libérée quand vous quittez l\'application ou que l\'écran s\'éteint.</string>
     <string name="motion_title">Déclenchement par mouvement</string>
     <string name="motion_action">Quand quelque chose bouge</string>

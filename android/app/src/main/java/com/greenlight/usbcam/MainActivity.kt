@@ -250,6 +250,7 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
     override var capturing = false
     override val pictureAspect get() = currentSize?.let { it.width.toFloat() / it.height }
     override fun photo(quiet: Boolean, done: (Boolean) -> Unit) = takePhoto(quiet, done)
+    override fun frame(done: (ByteArray?) -> Unit) = takeFrame(done)
     override fun startVideo() = startRecording()
     override fun stopVideo() = stopRecording()
     override fun say(text: String) = toast(text, long = true)
@@ -520,6 +521,32 @@ class MainActivity : AppCompatActivity(), CaptureTools.Camera {
             })
         }
         shoot()
+    }
+
+    private fun takeFrame(finished: (ByteArray?) -> Unit) {
+        val helper = cameraHelper ?: return finished(null)
+        val rotation = prefs.rotation
+        val sharpen = prefs.sharpenAmount
+        val stamp = if (prefs.dateStamp) SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()) else null
+        val quality = prefs.jpegQuality
+        showCapturing(true)
+
+        fun done(jpeg: ByteArray?) = runOnUiThread {
+            showCapturing(false)
+            finished(jpeg)
+        }
+
+        val buffer = ByteArrayOutputStream()
+        helper.takePicture(IImageCapture.OutputFileOptions.Builder(buffer).build(), object : IImageCapture.OnImageCaptureCallback {
+            override fun onImageSaved(results: IImageCapture.OutputFileResults) {
+                val raw = buffer.toByteArray()
+                background { done(edited(raw, sharpen, stamp, rotation, quality)) }
+            }
+            override fun onError(code: Int, message: String, cause: Throwable?) {
+                Log.e(TAG, "capture failed $code $message", cause)
+                done(null)
+            }
+        })
     }
 
     private fun edited(jpeg: ByteArray, sharpen: Float, stamp: String?, rotation: Int, quality: Int): ByteArray = try {
