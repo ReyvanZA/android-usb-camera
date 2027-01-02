@@ -326,6 +326,7 @@
     <string name="label_flash_mode">Blitzmodus</string>
     <string name="tools">Aufnahmewerkzeuge</string>
     <string name="timer_title">Timer und Zeitraffer</string>
+    <string name="timer_as_video">Zeitraffer als Video speichern (30 fps)</string>
     <string name="timer_note">Zum Starten den Auslöser drücken, zum Beenden erneut drücken. Die App muss auf dem Bildschirm oder in ihrem kleinen Fenster bleiben: Beim Verlassen der App oder beim Ausschalten des Bildschirms wird die Kamera freigegeben.</string>
     <string name="motion_title">Aufnahme bei Bewegung</string>
     <string name="motion_action">Wenn sich etwas bewegt</string>

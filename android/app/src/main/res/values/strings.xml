@@ -335,6 +335,7 @@
     <string name="label_flash_mode">Flash mode</string>
     <string name="tools">Capture tools</string>
     <string name="timer_title">Timer and time-lapse</string>
+    <string name="timer_as_video">Save time-lapse as a video (30 fps)</string>
     <string name="timer_note">Press the shutter button to start, and again to stop. Keep the app on screen or in its small window: the camera is released when you leave the app or the screen goes off.</string>
     <string name="motion_title">Motion capture</string>
     <string name="motion_action">When something moves</string>

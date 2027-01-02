@@ -326,6 +326,7 @@
     <string name="label_flash_mode">Modo de flash</string>
     <string name="tools">Herramientas de captura</string>
     <string name="timer_title">Temporizador e intervalos</string>
+    <string name="timer_as_video">Guardar los intervalos como vídeo (30 fps)</string>
     <string name="timer_note">Pulsa el disparador para empezar y otra vez para parar. Mantén la app en pantalla o en su ventana pequeña: la cámara se libera al salir de la app o al apagarse la pantalla.</string>
     <string name="motion_title">Captura por movimiento</string>
     <string name="motion_action">Cuando algo se mueve</string>

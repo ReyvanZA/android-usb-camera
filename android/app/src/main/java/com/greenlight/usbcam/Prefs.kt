@@ -47,6 +47,10 @@ class Prefs(private val context: Context) {
         get() = Program(delayS = sp.getInt("series_delay", 0), frames = sp.getInt("series_frames", 1), intervalS = sp.getFloat("series_interval", 0f).toDouble())
         set(v) = sp.edit { putInt("series_delay", v.delayS).putInt("series_frames", v.frames).putFloat("series_interval", v.intervalS.toFloat()) }
 
+    var seriesVideo: Boolean
+        get() = sp.getBoolean("series_video", false)
+        set(v) = sp.edit { putBoolean("series_video", v) }
+
     var motionVideo: Boolean
         get() = sp.getBoolean("motion_video", false)
         set(v) = sp.edit { putBoolean("motion_video", v) }

@@ -12,6 +12,7 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.ArrayAdapter
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Spinner
 import androidx.appcompat.app.AppCompatActivity
@@ -37,6 +38,7 @@ class CaptureTools(
         val capturing: Boolean
         val pictureAspect: Float?
         fun photo(quiet: Boolean, done: (Boolean) -> Unit)
+        fun frame(done: (ByteArray?) -> Unit)
         fun canRecordHere(): Boolean
         fun startVideo()
         fun stopVideo()
@@ -47,6 +49,8 @@ class CaptureTools(
     private val main = Handler(Looper.getMainLooper())
     private val analysis = Executors.newSingleThreadExecutor()
     private val encoding = Executors.newSingleThreadExecutor()
+    private val writing = Executors.newSingleThreadExecutor()
+    private var timeLapse: TimeLapseVideo? = null
     private var looping = false
     private var visible = false
 
@@ -93,6 +97,7 @@ class CaptureTools(
         main.removeCallbacksAndMessages(null)
         analysis.shutdown()
         encoding.shutdown()
+        writing.shutdown()
     }
 
     fun cameraGone() {
@@ -114,7 +119,11 @@ class CaptureTools(
             series != null -> stopSeries()
             !camera.ready || camera.capturing -> return
             prefs.series.isSingle || motion != null -> camera.photo(false) {}
-            else -> { series = ShotSeries(prefs.series, SystemClock.elapsedRealtime()); refresh() }
+            else -> {
+                series = ShotSeries(prefs.series, SystemClock.elapsedRealtime())
+                timeLapse = if (prefs.seriesVideo && prefs.series.frames != 1) TimeLapseVideo(activity.applicationContext) else null
+                refresh()
+            }
         }
     }
 
@@ -170,7 +179,11 @@ class CaptureTools(
             ShotSeries.Step.Busy -> {}
             ShotSeries.Step.Shoot -> if (camera.ready && !camera.capturing) {
                 s.shotStarted(now)
-                camera.photo(s.program.frames != 1) { ok -> s.shotFinished(ok) }
+                val video = timeLapse
+                if (video == null) camera.photo(s.program.frames != 1) { ok -> s.shotFinished(ok) }
+                else camera.frame { jpeg ->
+                    if (jpeg == null) s.shotFinished(false) else addFrame(video, jpeg) { s.shotFinished(true) }
+                }
             }
             is ShotSeries.Step.Wait -> {}
         }
@@ -188,10 +201,42 @@ class CaptureTools(
         val s = series ?: return
         series = null
         seriesText = null
-        if (s.program.frames != 1 || text == R.string.stopped)
+        val video = timeLapse
+        timeLapse = null
+        if (video != null) saveVideo(video)
+        else if (s.program.frames != 1 || text == R.string.stopped)
             toast(activity.getString(text, activity.texts.count(R.plurals.photo_count, s.saved)))
         binding.shutter.isEnabled = camera.ready && !camera.capturing
         refresh()
+    }
+
+    private fun addFrame(video: TimeLapseVideo, jpeg: ByteArray, done: () -> Unit) {
+        val rotation = prefs.rotation
+        queue(writing) {
+            if (video.failed) return@queue
+            try {
+                video.add(jpeg, rotation)
+                main.post(done)
+            } catch (t: Throwable) {
+                Log.e(TAG, "time-lapse video failed", t)
+                video.failed = true
+                main.post {
+                    toast(activity.getString(R.string.video_not_saved, userMessage(t, activity.texts)))
+                    if (timeLapse === video) stopSeries()
+                }
+            }
+        }
+    }
+
+    private fun saveVideo(video: TimeLapseVideo) {
+        queue(writing) {
+            try {
+                if (video.finish()) main.post { toast(activity.getString(R.string.video_saved, MediaFiles.VIDEO_DIR)) }
+            } catch (t: Throwable) {
+                Log.e(TAG, "couldn't save the time-lapse video", t)
+                main.post { toast(activity.getString(R.string.video_not_saved, userMessage(t, activity.texts))) }
+            }
+        }
     }
 
     private fun startMotion() {
@@ -376,6 +421,8 @@ class CaptureTools(
             interval.setText(if (p.intervalS % 1.0 == 0.0) p.intervalS.toInt().toString() else p.intervalS.toString())
         }
         fill(prefs.series)
+        val asVideo = v.findViewById<CheckBox>(R.id.asVideo)
+        asVideo.isChecked = prefs.seriesVideo
         val presets = v.findViewById<ChipGroup>(R.id.presets)
         listOf(
             R.string.preset_single to Program(),
@@ -387,6 +434,7 @@ class CaptureTools(
             .setView(v)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 stopSeries()
+                prefs.seriesVideo = asVideo.isChecked
                 prefs.series = Program(
                     delayS = delay.text.toString().toIntOrNull()?.coerceIn(0, 24 * 3600) ?: 0,
                     frames = frames.text.toString().toIntOrNull()?.coerceIn(0, 100_000) ?: 1,
